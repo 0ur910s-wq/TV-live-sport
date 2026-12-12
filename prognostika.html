@@ -170,7 +170,7 @@ async function loadScores(){const d=n=>{const x=new Date(Date.now()-n*864e5);ret
  render()}
 const stat=m=>String(m.match_status||m.status||"").toLowerCase();
 const ended=m=>/ended|closed|finished/.test(stat(m)),livem=m=>/live|progress|half|period|quarter|overtime|set\d?|break/.test(stat(m))&&!/not_started|scheduled/.test(stat(m));
-function sc(ev){if(SCM.has(ev))return SCM.get(ev);const t=norm(ev.title);const m=SC.find(m=>{const h=norm(m.home_team?.name),a=norm(m.away_team?.name);return h.length>2&&a.length>2&&t.includes(h)&&t.includes(a)});SCM.set(ev,m);return m}
+function sc(ev){if(SCM.has(ev))return SCM.get(ev);const toks=x=>norm(x).replace(/[^a-zα-ω0-9 ]/g," ").split(/\s+/).filter(w=>w.length>2&&!["και","the","fc","bc","αο","ασ"].includes(w));const tt=new Set(toks(ev.title));const hit=name=>{const w=toks(name);return w.length&&w.some(x=>tt.has(x)||[...tt].some(y=>y.startsWith(x.slice(0,5))||x.startsWith(y.slice(0,5))))};let best=null,bs=0;for(const m of SC){const h=hit(m.home_team?.name),a=hit(m.away_team?.name);if(!h||!a)continue;let score=2;const st=m.start_time?new Date(m.start_time):null;if(st&&ev.start){const dh=Math.abs(st-ev.start)/36e5;if(dh>4)continue;score+=Math.max(0,2-dh)}if(score>bs){bs=score;best=m}}SCM.set(ev,best);return best}
 function state(ev,now){const m=sc(ev);if(m&&ended(m))return"done";if(m&&livem(m))return"live";if(ev.start>now)return"up";return now<=ev.end?"scheduled":"done"}
 const rid=ev=>ev.start.getTime()+"_"+ev.title.replace(/\W/g,"");
 function dayLabel(d,now){const a=new Date(now).setHours(0,0,0,0),b=new Date(d).setHours(0,0,0,0),n=Math.round((b-a)/864e5);return n===0?"Σήμερα":n===1?"Αύριο":d.toLocaleDateString("el-GR",{weekday:"short",day:"numeric",month:"short"})}
@@ -184,7 +184,7 @@ function filtered(now){const q=norm(st.q),favs=st.fav.split(",").map(norm).filte
   return!(st.f==="today"&&dd!==0||st.f==="tomorrow"&&dd!==1)})}
 function card(ev,now,R){const s=state(ev,now),m=sc(ev),i=EV.indexOf(ev),on=R.has(rid(ev)),mins=Math.round((ev.start-now)/6e4);
  const badge=s==="live"?'<span class="badge live">● LIVE • ATHLETIKO</span>':s==="up"?`<span class="badge">${dayLabel(ev.start,now)} ${fmt(ev.start)}</span>`:s==="scheduled"?'<span class="badge scheduled">ΩΡΑ ΠΡΟΓΡΑΜΜΑΤΟΣ*</span>':'<span class="badge" style="background:#555;color:#fff">ΤΕΛΕΙΩΣΕ</span>';
- const score=m&&m.home_score!=null&&m.away_score!=null&&ev.start<=now?`<div style="margin:4px 0;color:#2ed573;font-weight:700">Σκορ ${esc(m.home_score)} – ${esc(m.away_score)}${ended(m)?" • Τελικό":livem(m)?" • LIVE":""}</div>`:"";
+ const score=m&&m.home_score!=null&&m.away_score!=null&&ev.start<=now?`<div style="margin:4px 0;color:#2ed573;font-weight:700">Σκορ ${esc(m.home_score)} – ${esc(m.away_score)}${ended(m)?" • Τελικό":livem(m)?" • LIVE"+(m.time&&/^\d+:\d+$/.test(m.time)?" "+m.time.split(":")[0]+"′":""):""}</div>`:"";
  const info=s==="up"?(mins<60?`Ξεκινά σε ${mins}′`:`Ξεκινά σε ${Math.floor(mins/60)}ώ ${mins%60}′`):s==="live"?"Τρέχουσα κατάσταση από Athletiko":s==="scheduled"?"Δεν επιβεβαιώθηκε LIVE από το feed σκορ":"";
  return `<article class="card ${s}"><span class="ch">${esc(ev.channel)}</span>${badge}<div class="title">${esc(ev.title)}</div>${score}<div class="dim">${esc(ev.comp)} • ${esc(ev.sport)}</div><div class="foot"><b>🕐 ${fmt(ev.start)}–${fmt(ev.end)}</b><span class="dim">${info}</span>${s==="up"?`<button data-a="rem" data-i="${i}">${on?"🔔 Ορίστηκε":"🔔 Ειδοποίηση"}</button>`:""}<button data-a="ics" data-i="${i}">📅 Ημερολόγιο</button></div></article>`}
 const rems=()=>jget("sports_rem",[]);
