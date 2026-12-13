@@ -50,7 +50,7 @@ tbody tr.prow{cursor:pointer}tbody tr.prow:active{background:#00a86b22}
 @media(max-width:640px){.next-match{padding:14px}.next-match .nm-meta{font-size:13px}}
 </style></head><body><main class="wrap">
 <header class="top"><div class="brand"><div class="clover"><svg viewBox="0 0 100 100" width="34" height="34"><path d="M50 44 C36 44 28 32 30 20 C32 9 44 6 50 16 C56 6 68 9 70 20 C72 32 64 44 50 44Z" fill="#fff"/><path d="M46 50 C34 58 20 56 14 46 C9 37 16 27 27 31 C34 26 45 36 46 50Z" fill="#fff"/><path d="M54 50 C66 58 80 56 86 46 C91 37 84 27 73 31 C66 26 55 36 54 50Z" fill="#fff"/><path d="M50 54 Q48 76 40 92" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg></div><div><div class="eyebrow">Green dynasty · analytics</div><h1>Panathinaikos Stats <span style="color:var(--lime)">PRO</span></h1><div class="season">EuroLeague 2026–27 · Player dashboard</div></div></div><div class="pill" id="dataPill">● Φόρτωση ζωντανών δεδομένων…</div></header>
-<section class="next-match" id="nextMatch"><div class="nm-label">🏀 Επόμενος αγώνας · EuroLeague</div><div class="nm-teams" id="nmTeams">Φόρτωση…</div><div class="nm-meta" id="nmMeta"></div></section><section class="hero"><div><div class="eyebrow">The numbers behind the game</div><h2>Η στατιστική εικόνα του Εξάστερου</h2><p>Ατομικές επιδόσεις, shooting efficiency και συγκρίσεις παικτών.</p></div><div class="record"><strong id="record">8–4</strong><span id="recordSub">EuroLeague record · through Round 12</span></div></section>
+<section class="next-match" id="nextMatch"><div class="nm-label">🏀 Επόμενος αγώνας · EuroLeague</div><div class="nm-teams" id="nmTeams">Φόρτωση…</div><div class="nm-meta" id="nmMeta"></div><div id="nmCountdown" style="margin-top:10px;font-weight:800;color:#b6f09c;font-size:17px"></div></section><section class="hero"><div><div class="eyebrow">The numbers behind the game</div><h2>Η στατιστική εικόνα του Εξάστερου</h2><p>Ατομικές επιδόσεις, shooting efficiency και συγκρίσεις παικτών.</p></div><div class="record"><strong id="record">8–4</strong><span id="recordSub">EuroLeague record · through Round 12</span></div></section>
 <section class="cards">
 <div class="card"><label>Παίκτες στο dataset</label><strong id="count">16</strong><small>Roster statistics</small></div>
 <div class="card"><label>Πρώτος σκόρερ</label><strong id="topscorer">19.7</strong><small id="topname">Κέντρικ Ναν · PTS</small></div>
@@ -119,6 +119,28 @@ loadLive().catch(()=>{$('dataPill').textContent='● DATA SNAPSHOT · 19 NOV 202
 
 
 const TEAM_GR={'PAN':'Παναθηναϊκός','OLY':'Ολυμπιακός','RED':'Ερυθρός Αστέρας','PAR':'Παρτιζάν','MAD':'Ρεάλ Μαδρίτης','BAR':'Μπαρτσελόνα','ULK':'Φενέρμπαχτσε','IST':'Αναντολού Εφές','BES':'Μπεσίκτας','MIL':'Αρμάνι Μιλάνο','VIR':'Βίρτους Μπολόνια','MUN':'Μπάγερν Μονάχου','ASV':'Βιλερμπάν','PRS':'Παρί','MON':'Μονακό','PAM':'Βαλένθια','BAS':'Μπασκόνια','ZAL':'Ζαλγκίρις Κάουνας','TEL':'Μακάμπι Τελ Αβίβ','HTA':'Χάποελ Τελ Αβίβ','DUB':'Ντουμπάι'};
+
+let __cdTimer=null;
+function startCountdown(target){
+ const el=document.getElementById('nmCountdown');if(!el)return;
+ if(__cdTimer)clearInterval(__cdTimer);
+ function tick(){
+  let diff=target-new Date();
+  if(diff<=0){
+   if(diff>-3*3600*1000){el.innerHTML='🔴 LIVE · Ο αγώνας παίζεται τώρα!';}
+   else{el.textContent='';clearInterval(__cdTimer);loadNext();}
+   return;
+  }
+  let sec=Math.floor(diff/1000),d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),ss=sec%60;
+  let parts=[];
+  if(d)parts.push(d+(d===1?' μέρα':' μέρες'));
+  if(h||d)parts.push(h+(h===1?' ώρα':' ώρες'));
+  parts.push(m+(m===1?' λεπτό':' λεπτά'));
+  parts.push(ss+(ss===1?' δευτερόλεπτο':' δευτερόλεπτα'));
+  el.textContent='⏳ Ξεκινά σε '+parts.join(' ');
+ }
+ tick();__cdTimer=setInterval(tick,1000);
+}
 async function loadNext(){
  const now=new Date(),startYear=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1,season='E'+startYear;
  try{
@@ -134,9 +156,9 @@ async function loadNext(){
   let time=d.toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Europe/Athens'});
   let venue=g.venue&&g.venue.name?g.venue.name.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):'';
   document.getElementById('nmTeams').textContent=home+' – '+away;
-  document.getElementById('nmMeta').innerHTML='<span>📅 '+day+'</span><span>🕘 '+time+'</span><span>📺 Novasports Prime</span>'+(venue?'<span>🏟️ '+venue+'</span>':'')+'<span>Round '+g.round+'</span>';
+  startCountdown(d);document.getElementById('nmMeta').innerHTML='<span>📅 '+day+'</span><span>🕘 '+time+'</span><span>📺 Novasports Prime</span>'+(venue?'<span>🏟️ '+venue+'</span>':'')+'<span>Round '+g.round+'</span>';
  }catch(e){
-  document.getElementById('nmTeams').textContent='Παναθηναϊκός – Ερυθρός Αστέρας';
+  startCountdown(new Date('2026-12-16T21:15:00+02:00'));document.getElementById('nmTeams').textContent='Παναθηναϊκός – Ερυθρός Αστέρας';
   document.getElementById('nmMeta').innerHTML='<span>📅 Τετάρτη 16 Δεκεμβρίου</span><span>🕘 21:15</span><span>📺 Novasports Prime</span><span>🏟️ Telekom Center Athens</span><span>Round 17</span>';
  }
 }
