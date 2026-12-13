@@ -20,7 +20,10 @@
 .charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}.chartbox{padding:16px;border-radius:14px;background:#0b1b13;border:1px solid var(--line)}.chartbox h4{margin:0 0 14px}.barrow{display:grid;grid-template-columns:minmax(90px,145px) 1fr 42px;gap:9px;align-items:center;margin:10px 0;font-size:12px}.barbg{height:9px;background:#203a2d;border-radius:99px;overflow:hidden}.bar{height:100%;background:linear-gradient(90deg,#087c50,var(--lime));border-radius:99px}.barrow b{text-align:right}
 .note{color:var(--muted);font-size:12px;margin-top:18px}.note a{color:var(--lime)}footer{margin-top:24px;color:var(--muted);font-size:12px;text-align:center}
 @media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}.wrap{padding:18px 12px 40px}.hero{padding:19px}.record{text-align:left}.panel{padding:14px}}
-@media(max-width:640px){body{font-size:14px}table{min-width:0}th,td{padding:8px 5px;font-size:12px}th:nth-child(3),td:nth-child(3),th:nth-child(8),td:nth-child(8){display:none}h1{font-size:22px}}th:first-child,td:first-child{position:sticky;left:0;background:#0d2418;z-index:2;box-shadow:2px 0 4px #0008}</style></head><body><main class="wrap">
+@media(max-width:640px){body{font-size:14px}table{min-width:0}th,td{padding:8px 5px;font-size:12px}th:nth-child(3),td:nth-child(3),th:nth-child(8),td:nth-child(8){display:none}h1{font-size:22px}}th:first-child,td:first-child{position:sticky;left:0;background:#0d2418;z-index:2;box-shadow:2px 0 4px #0008}.leaders{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.leader{padding:15px;border-radius:14px;background:#0b1b13;border:1px solid var(--line)}.leader h4{margin:0 0 4px;color:var(--lime);font-size:13px;letter-spacing:.5px}.leader .top1{font-size:17px;font-weight:800;line-height:1.25}.leader .top1 b{color:var(--lime);float:right}.leader ol{margin:10px 0 0;padding:8px 0 0;border-top:1px solid #203c2e;list-style:none;font-size:12.5px;color:var(--muted)}.leader li{display:flex;justify-content:space-between;gap:8px;padding:3px 0}.leader li b{color:var(--text)}
+@media(max-width:760px){.leaders{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.leaders{gap:9px}.leader{padding:11px}.leader .top1{font-size:13.5px}.leader ol{font-size:11.5px}}
+</style></head><body><main class="wrap">
 <header class="top"><div class="brand"><div class="clover"><svg viewBox="0 0 100 100" width="34" height="34"><path d="M50 44 C36 44 28 32 30 20 C32 9 44 6 50 16 C56 6 68 9 70 20 C72 32 64 44 50 44Z" fill="#fff"/><path d="M46 50 C34 58 20 56 14 46 C9 37 16 27 27 31 C34 26 45 36 46 50Z" fill="#fff"/><path d="M54 50 C66 58 80 56 86 46 C91 37 84 27 73 31 C66 26 55 36 54 50Z" fill="#fff"/><path d="M50 54 Q48 76 40 92" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg></div><div><div class="eyebrow">Green dynasty · analytics</div><h1>Panathinaikos Stats <span style="color:var(--lime)">PRO</span></h1><div class="season">EuroLeague 2026–27 · Player dashboard</div></div></div><div class="pill" id="dataPill">● Φόρτωση ζωντανών δεδομένων…</div></header>
 <section class="hero"><div><div class="eyebrow">The numbers behind the game</div><h2>Η στατιστική εικόνα του Εξάστερου</h2><p>Ατομικές επιδόσεις, shooting efficiency και συγκρίσεις παικτών.</p></div><div class="record"><strong id="record">8–4</strong><span id="recordSub">EuroLeague record · through Round 12</span></div></section>
 <section class="cards">
@@ -31,6 +34,7 @@
 </section>
 <section class="panel"><div class="panel-head"><h3>Player statistics</h3><div class="controls"><input id="search" placeholder="Αναζήτηση παίκτη…"><select id="position"><option value="">Όλες οι θέσεις</option><option value="G">Guards</option><option value="F">Forwards</option><option value="C">Centers</option><option value="F">Forwards</option></select><select id="sort"><option value="pts">Ταξινόμηση: Πόντοι</option><option value="reb">Ριμπάουντ</option><option value="ast">Ασίστ</option><option value="three">3P%</option><option value="ts">TS%</option><option value="pir">PIR</option></select></div></div>
 <div class="table-wrap"><table><thead><tr><th>Παίκτης</th><th>Αγ.</th><th>Λεπτά</th><th onclick="setSort('pts')">PTS ↓</th><th onclick="setSort('reb')">REB ↓</th><th onclick="setSort('ast')">AST ↓</th><th onclick="setSort('three')">3P% ↓</th><th>TS%</th><th onclick="setSort('pir')">PIR ↓</th></tr></thead><tbody id="rows"></tbody></table></div><div class="note">Πάτησε τις επιλογές ταξινόμησης για να συγκρίνεις τις επιδόσεις. Το «—» σημαίνει μη διαθέσιμο ποσοστό.</div></section>
+<section class="panel"><div class="panel-head"><h3>Κορυφαίοι ανά κατηγορία</h3><span class="pill">Top 3 · ανά αγώνα</span></div><div class="leaders" id="leaders"></div><div class="note">Για 3P% και TS% μετράνε παίκτες με τουλάχιστον 5 αγώνες.</div></section>
 <section class="panel"><div class="panel-head"><h3>Performance leaders</h3><span class="pill">Per game averages</span></div><div class="charts"><div class="chartbox"><h4>Top scorers · PTS</h4><div id="pointsChart"></div></div><div class="chartbox"><h4>Top efficiency · TS%</h4><div id="tsChart"></div></div></div></section>
 <p class="note" id="sourceNote">Πηγή στατιστικών: <a href="https://basketballstats.eu/en/team/panathinaikos/" target="_blank" rel="noopener">BasketballStats.eu – Panathinaikos</a> (αναφέρει ως βάση τα επίσημα στατιστικά EuroLeague, ενημέρωση 19/11/2026, έως Round 12). Η σελίδα είναι ανεπίσημο dashboard παρουσίασης και δεν συνδέεται με την ΚΑΕ Παναθηναϊκός ή τη EuroLeague.</p>
 <footer>PAO STATS PRO · Made for the fans <svg viewBox="0 0 100 100" width="34" height="34"><path d="M50 44 C36 44 28 32 30 20 C32 9 44 6 50 16 C56 6 68 9 70 20 C72 32 64 44 50 44Z" fill="#fff"/><path d="M46 50 C34 58 20 56 14 46 C9 37 16 27 27 31 C34 26 45 36 46 50Z" fill="#fff"/><path d="M54 50 C66 58 80 56 86 46 C91 37 84 27 73 31 C66 26 55 36 54 50Z" fill="#fff"/><path d="M50 54 Q48 76 40 92" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg></footer></main>
@@ -43,6 +47,19 @@ function render(){
  let list=players.filter(p=>(p.name_gr+' '+p.name).toLocaleLowerCase('el').includes(q)&&(!pos||p.pos===pos));
  list.sort((a,b)=>(b[sort]??-999)-(a[sort]??-999));
  $('rows').innerHTML=list.map((p,i)=>`<tr><td><span class="player">${p.name_gr}</span><span class="pos">${p.pos}</span></td><td>${p.g}</td><td>${p.min}</td><td class="${i===0&&sort==='pts'?'best':''}">${p.pts.toFixed(1)}</td><td>${p.reb.toFixed(1)}</td><td>${p.ast.toFixed(1)}</td><td>${pct(p.three)}</td><td>${pct(p.ts)}</td><td>${p.pir.toFixed(1)}</td></tr>`).join('')||'<tr><td colspan="9">Δεν βρέθηκαν παίκτες.</td></tr>';
+ renderLeaders();
+}
+
+function renderLeaders(){
+ const cats=[['pts','Πόντοι · PTS',''],['reb','Ριμπάουντ · REB',''],['ast','Ασίστ · AST',''],['three','Τρίποντα · 3P%','%'],['ts','Αποτελεσματικότητα · TS%','%'],['pir','Αξιολόγηση · PIR','']];
+ $('leaders').innerHTML=cats.map(([key,label,suffix])=>{
+  let pool=players.filter(p=>p[key]!=null&&((key!=='three'&&key!=='ts')||p.g>=5));
+  if(pool.length<3)pool=players.filter(p=>p[key]!=null);
+  let top=[...pool].sort((a,b)=>b[key]-a[key]).slice(0,3);
+  if(!top.length)return '';
+  let fmt=v=>v.toFixed(1)+suffix;
+  return `<div class="leader"><h4>${label}</h4><div class="top1">${top[0].name_gr}<b>${fmt(top[0][key])}</b></div><ol>${top.map((p,i)=>`<li><span>${i+1}. ${p.name_gr}</span><b>${fmt(p[key])}</b></li>`).join('')}</ol></div>`;
+ }).join('');
 }
 function bars(id,key){let top=[...players].filter(p=>p[key]!=null).sort((a,b)=>b[key]-a[key]).slice(0,5),max=top[0][key];$(id).innerHTML=top.map(p=>`<div class="barrow"><span>${p.name_gr}</span><div class="barbg"><div class="bar" style="width:${p[key]/max*100}%"></div></div><b>${p[key].toFixed(1)}${key==='ts'?'%':''}</b></div>`).join('')}
 $('search').addEventListener('input',render);$('position').addEventListener('change',render);$('sort').addEventListener('change',render);
