@@ -80,16 +80,14 @@ async function loadLive(){
  const now=new Date(),startYear=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1,season='E'+startYear;
  const base='https://api-live.euroleague.net/v3/competitions/E';
  const q='?SeasonMode=Single&SeasonCode='+season+'&statisticMode=Accumulated&limit=500';
- const [trad,adv]=await Promise.all([fetch(base+'/statistics/players/traditional'+q).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch(base+'/statistics/players/advanced'+q).then(r=>r.ok?r.json():{players:[]}).catch(()=>({players:[]}))]);
+ const fetchStandings=async()=>{for(let i=0;i<3;i++){try{let r=await fetch(base+'/seasons/'+season+'/rounds/current/basicstandings');if(r.ok){let j=await r.json();let t=(j.teams||[]).find(t=>t.club.code==='PAN');if(t)return t}}catch(e){}await new Promise(r=>setTimeout(r,600))}return null};
+ const [trad,adv,standing]=await Promise.all([fetch(base+'/statistics/players/traditional'+q).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch(base+'/statistics/players/advanced'+q).then(r=>r.ok?r.json():{players:[]}).catch(()=>({players:[]})),fetchStandings()]);
  const tsMap={};(adv.players||[]).forEach(x=>{tsMap[x.player.code]=parseFloat(x.trueShootingPercentage)});
  const pan=(trad.players||[]).filter(x=>(x.player.team.code||'').split(';').includes('PAN')&&x.gamesPlayed>=1);
  if(pan.length<5)throw 0;
  players=pan.map(x=>{let surname=(x.player.name.split(',')[0]||'').trim(),g=x.gamesPlayed,pg=v=>Math.round(v/g*10)/10;return{name:titleName(x.player.name),name_gr:GR[surname]||titleName(x.player.name),pos:POS[surname]||'',g:Math.round(g),min:fmtMin(x.minutesPlayed/g),pts:pg(x.pointsScored),reb:pg(x.totalRebounds),ast:pg(x.assists),stl:pg(x.steals),to:pg(x.turnovers),blk:pg(x.blocks),three:x.threePointersAttempted>0?parseFloat(x.threePointersPercentage):null,ts:isNaN(tsMap[x.player.code])?null:tsMap[x.player.code],pir:pg(x.pir)}});
  render();bars('pointsChart','pts');bars('tsChart','ts');updateCards();
- let round=Math.max(...players.map(p=>p.g)),standing=null;
- for(let r=round;r<=round+10;r++){let res=await fetch(base+'/seasons/'+season+'/rounds/'+r+'/basicstandings');if(!res.ok)break;let j=await res.json();let t=(j.teams||[]).find(t=>t.club.code==='PAN');if(t){standing=t;round=r}}
- if(!standing){for(let r=round-1;r>=1;r--){let res=await fetch(base+'/seasons/'+season+'/rounds/'+r+'/basicstandings');if(!res.ok)continue;let j=await res.json();let t=(j.teams||[]).find(t=>t.club.code==='PAN');if(t){standing=t;round=r;break}}}
- if(standing){$('record').textContent=standing.gamesWon+'–'+standing.gamesLost;$('recordSub').textContent='EuroLeague record · Round '+round+' · θέση '+standing.position;$('teamPts').textContent=standing.pointsFor.toLocaleString('el-GR');$('teamPtsSub').textContent=(standing.pointsFor/standing.gamesPlayed).toFixed(1)+' ανά αγώνα'}
+ if(standing){$('record').textContent=standing.gamesWon+'–'+standing.gamesLost;$('recordSub').textContent='EuroLeague record · Round '+standing.gamesPlayed+' · θέση '+standing.position;$('teamPts').textContent=standing.pointsFor.toLocaleString('el-GR');$('teamPtsSub').textContent=(standing.pointsFor/standing.gamesPlayed).toFixed(1).replace('.',',')+' ανά αγώνα'}
  $('dataPill').textContent='● LIVE · ενημερώθηκε '+now.toLocaleDateString('el-GR',{day:'numeric',month:'short',year:'numeric'});
  $('sourceNote').innerHTML='Πηγή στατιστικών: επίσημο EuroLeague API (api-live.euroleague.net), σεζόν '+startYear+'–'+String(startYear+1).slice(2)+', αυτόματη ενημέρωση σε κάθε άνοιγμα της σελίδας. Η σελίδα είναι ανεπίσημο dashboard παρουσίασης και δεν συνδέεται με την ΚΑΕ Παναθηναϊκός ή τη EuroLeague.';
 }
