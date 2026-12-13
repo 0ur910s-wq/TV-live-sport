@@ -78,6 +78,9 @@ tbody tr.prow{cursor:pointer}tbody tr.prow:active{background:#00a86b22}
 .yt-chip.active{background:#1d7a44;border-color:#7ee2a0;color:#fff}
 .yt-facade{background-size:cover;background-position:center}
 .yt-facade b,.yt-facade span{text-shadow:0 2px 10px #000}
+.yt-facade{text-decoration:none}
+.yt-open-btn{display:inline-block;background:#c00;color:#fff!important;font-weight:800;font-size:16px;padding:13px 22px;border-radius:999px;box-shadow:0 10px 30px #000a;text-shadow:none!important}
+.yt-facade:active .yt-open-btn{transform:scale(.97)}
 @media(max-width:640px){.yt-chip{padding:5px 9px;font-size:11.5px}}
 
 </style></head><body><main class="wrap">
@@ -93,7 +96,7 @@ tbody tr.prow{cursor:pointer}tbody tr.prow:active{background:#00a86b22}
 <div class="table-wrap"><table><thead><tr><th>Παίκτης</th><th>Αγ.</th><th>Λεπτά</th><th onclick="setSort('pts')">PTS ↓</th><th onclick="setSort('reb')">REB ↓</th><th onclick="setSort('ast')">AST ↓</th><th onclick="setSort('stl')">STL ↓</th><th onclick="setSort('to')">TO ↓</th><th onclick="setSort('blk')">BLK ↓</th><th onclick="setSort('three')">3P% ↓</th><th>TS%</th><th onclick="setSort('pir')">PIR ↓</th></tr></thead><tbody id="rows"></tbody></table></div><div class="note">Πάτησε έναν παίκτη για την ατομική του καρτέλα · πάτησε τις επικεφαλίδες για ταξινόμηση. Το «—» σημαίνει μη διαθέσιμο ποσοστό.</div></section>
 <section class="panel"><div class="panel-head"><h3>Κορυφαίοι ανά κατηγορία</h3><span class="pill">Top 3 · ανά αγώνα</span></div><div class="leaders" id="leaders"></div><div class="note">Για 3P% και TS% μετράνε παίκτες με τουλάχιστον 5 αγώνες.</div></section>
 <section class="panel"><div class="panel-head"><h3>Performance leaders</h3><span class="pill">Per game averages</span></div><div class="charts"><div class="chartbox"><h4>Top scorers · PTS</h4><div id="pointsChart"></div></div><div class="chartbox"><h4>Top efficiency · TS%</h4><div id="tsChart"></div></div></div></section>
-<section class="panel" id="highlights"><div class="panel-head"><h3>🎬 Highlights EuroLeague</h3><span class="pill" id="ytCount">16 αγώνες · Novasports</span></div><div class="yt-controls"><div class="yt-chips" id="ytChips" role="group" aria-label="Επιλογή αγωνιστικής highlights"></div></div><div class="yt-wrap" id="ytWrap"><button type="button" class="yt-facade" id="ytFacade" aria-label="Αναπαραγωγή highlights EuroLeague Παναθηναϊκού"><span class="yt-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span><b id="ytFacadeTitle">Δες τα highlights του τελευταίου αγώνα</b><span>Πάτα για αναπαραγωγή μέσα στη σελίδα · YouTube</span></button></div><div class="note">Λίστα «Euroleague 2026-7 Παναθηναϊκός» · <a href="https://youtube.com/playlist?list=PLdkENKhw2px4" target="_blank" rel="noopener">άνοιγμα στο YouTube ↗</a></div></section>
+<section class="panel" id="highlights"><div class="panel-head"><h3>🎬 Highlights EuroLeague</h3><span class="pill" id="ytCount">16 αγώνες · Novasports</span></div><div class="yt-controls"><div class="yt-chips" id="ytChips" role="group" aria-label="Επιλογή αγωνιστικής highlights"></div></div><div class="yt-wrap" id="ytWrap"><a class="yt-facade" id="ytFacade" href="https://www.youtube.com/playlist?list=PLdkENKhw2px4" target="_blank" rel="noopener" aria-label="Δες highlights στο YouTube"><span class="yt-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span><b id="ytFacadeTitle">Δες τα highlights του τελευταίου αγώνα</b><span class="yt-open-btn">▶ Δες highlights στο YouTube</span><span>Ανοίγει στο YouTube, στην αγωνιστική που διάλεξες</span></a></div><div class="note">Λίστα «Euroleague 2026-7 Παναθηναϊκός» · <a href="https://youtube.com/playlist?list=PLdkENKhw2px4" target="_blank" rel="noopener">άνοιγμα στο YouTube ↗</a></div></section>
 <p class="note" id="sourceNote">Πηγή στατιστικών: <a href="https://basketballstats.eu/en/team/panathinaikos/" target="_blank" rel="noopener">BasketballStats.eu – Panathinaikos</a> (αναφέρει ως βάση τα επίσημα στατιστικά EuroLeague, ενημέρωση 19/11/2026, έως Round 12). Η σελίδα είναι ανεπίσημο dashboard παρουσίασης και δεν συνδέεται με την ΚΑΕ Παναθηναϊκός ή τη EuroLeague.</p>
 <footer>PAO STATS PRO · Made for the fans <svg viewBox="0 0 100 100" width="34" height="34"><path d="M50 44 C36 44 28 32 30 20 C32 9 44 6 50 16 C56 6 68 9 70 20 C72 32 64 44 50 44Z" fill="#fff"/><path d="M46 50 C34 58 20 56 14 46 C9 37 16 27 27 31 C34 26 45 36 46 50Z" fill="#fff"/><path d="M54 50 C66 58 80 56 86 46 C91 37 84 27 73 31 C66 26 55 36 54 50Z" fill="#fff"/><path d="M50 54 Q48 76 40 92" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg></footer></main>
 <div class="modal-bg" id="playerModal" onclick="if(event.target===this)closePlayer()"><div class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div style="display:flex;gap:14px;align-items:center"><div id="mPhoto" style="width:72px;height:72px;border-radius:50%;overflow:hidden;background:#1d5c3a;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#fff;flex:none;border:2px solid #2e7d4f"></div><div><div class="eyebrow">Ατομική καρτέλα</div><h3 id="mName"></h3><div class="modal-sub" id="mSub"></div></div></div><button class="close-btn" onclick="closePlayer()" style="font-size:16px;padding:10px 16px;border-radius:12px;background:#1d5c3a;color:#fff;border:1px solid #2e7d4f">← Πίσω</button></div><div class="stat-grid" id="mGrid"></div><div class="vs-title">Σε σύγκριση με τον μέσο όρο της ομάδας</div><div id="mVs"></div><div class="note">Μέσοι όροι ανά αγώνα · μπάρα = επίδοση παίκτη σε σχέση με τον καλύτερο της ομάδας.</div></div></div>
@@ -249,18 +252,28 @@ document.getElementById('radioAudio').addEventListener('error',()=>{if(radioNow)
  ];
  const chips=document.getElementById('ytChips'),wrap=document.getElementById('ytWrap');
  let ytSelected='';
- let ytLoaded=false,userPicked=false;
+ let userPicked=false;
  const cleanTitle=t=>t.replace(/\s*\((?:M|Μ)\s*D\s*\d+[^)]*\)\s*$/i,'').trim();
  const roundOf=t=>{const m=t.match(/(?:M|Μ)\s*D\s*(\d+)/i);return m?parseInt(m[1],10):null};
  function selectedVideo(){return ytVideos.find(v=>v.id===ytSelected)||ytVideos[0]}
+ function watchUrl(v){
+  if(!v)return 'https://www.youtube.com/playlist?list='+PLAYLIST_ID;
+  const asc=[...ytVideos].sort((a,b)=>(a.round||0)-(b.round||0));
+  const idx=asc.findIndex(x=>x.id===v.id)+1;
+  return 'https://www.youtube.com/watch?v='+encodeURIComponent(v.id)+'&list='+PLAYLIST_ID+(idx>0?'&index='+idx:'');
+ }
  function updateFacade(){
   const facade=document.getElementById('ytFacade');if(!facade)return;
   const v=selectedVideo();
   if(ytSelected==='playlist'||!v){
    document.getElementById('ytFacadeTitle').textContent='Δες τα highlights όλων των αγώνων';
-   facade.style.backgroundImage='';return;
+   facade.href='https://www.youtube.com/playlist?list='+PLAYLIST_ID;
+   const first=[...ytVideos].sort((a,b)=>(b.round||0)-(a.round||0))[0];
+   facade.style.backgroundImage=first?'linear-gradient(rgba(3,20,13,.45),rgba(3,20,13,.72)),url(https://i.ytimg.com/vi/'+first.id+'/hqdefault.jpg)':'';
+   return;
   }
   document.getElementById('ytFacadeTitle').textContent='Αγωνιστική '+v.round+' · '+cleanTitle(v.title);
+  facade.href=watchUrl(v);
   facade.style.backgroundImage='linear-gradient(rgba(3,20,13,.45),rgba(3,20,13,.72)),url(https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg)';
  }
  function renderOptions(keepSelection){
@@ -272,29 +285,18 @@ document.getElementById('radioAudio').addEventListener('error',()=>{if(radioNow)
    const b=document.createElement('button');b.type='button';b.className='yt-chip'+(ytSelected===v.id?' active':'');
    b.textContent='Αγ.'+v.round;b.title='Αγωνιστική '+v.round+' — '+cleanTitle(v.title);
    b.setAttribute('aria-pressed',ytSelected===v.id?'true':'false');
-   b.addEventListener('click',()=>{userPicked=true;ytSelected=v.id;renderOptions(true);loadEmbed(true)});
+   b.addEventListener('click',()=>{userPicked=true;ytSelected=v.id;renderOptions(true)});
    chips.appendChild(b);
   });
   const all=document.createElement('button');all.type='button';all.className='yt-chip'+(ytSelected==='playlist'?' active':'');
   all.textContent='Όλα';all.title='Όλη η λίστα highlights';
   all.setAttribute('aria-pressed',ytSelected==='playlist'?'true':'false');
-  all.addEventListener('click',()=>{userPicked=true;ytSelected='playlist';renderOptions(true);loadEmbed(true)});
+  all.addEventListener('click',()=>{userPicked=true;ytSelected='playlist';renderOptions(true)});
   chips.appendChild(all);
   document.getElementById('ytCount').textContent=ytVideos.length+' αγώνες · Novasports';
   updateFacade();
  }
- function loadEmbed(autoplay){
-  const v=selectedVideo(),f=document.createElement('iframe');
-  f.src=(ytSelected==='playlist'||!v)
-   ?'https://www.youtube-nocookie.com/embed/videoseries?list='+PLAYLIST_ID+'&autoplay='+(autoplay?1:0)+'&rel=0'
-   :'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(v.id)+'?autoplay='+(autoplay?1:0)+'&rel=0&list='+PLAYLIST_ID;
-  f.title=v?('Highlights αγωνιστικής '+v.round+' · '+cleanTitle(v.title)):'Highlights EuroLeague Παναθηναϊκός';
-  f.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-  f.allowFullscreen=true;f.loading='lazy';f.referrerPolicy='strict-origin-when-cross-origin';
-  wrap.replaceChildren(f);ytLoaded=true;
- }
  renderOptions(false);
- document.getElementById('ytFacade').addEventListener('click',()=>loadEmbed(true));
  // Ζωντανή ανανέωση από το RSS της playlist· συγχωνεύεται με την εφεδρική λίστα
  // ώστε να μη χαθεί νεότερη αγωνιστική που το RSS δεν επιστρέφει ακόμη.
  fetch('https://www.youtube.com/feeds/videos.xml?playlist_id='+PLAYLIST_ID)
@@ -311,6 +313,6 @@ document.getElementById('radioAudio').addEventListener('error',()=>{if(radioNow)
    });
    if(byRound.size){ytVideos=[...byRound.values()];renderOptions(userPicked)}
   })
-  .catch(()=>{/* μένει η εφεδρική λίστα / playlist embed */});
+  .catch(()=>{/* μένει η εφεδρική λίστα */});
 })();
 </script></body></html>
