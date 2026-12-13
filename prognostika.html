@@ -73,18 +73,18 @@ h2{font-size:18px;margin:20px 0 12px}.count{background:#2a2a2a;padding:3px 9px;b
   }
  }
  const upcoming=all.filter(m=>new Date(m.start_time)>new Date()&&['Ποδόσφαιρο','Μπάσκετ'].includes(m.sport.name))
-  .sort((a,b)=>new Date(a.start_time)-new Date(b.start_time)).slice(0,14);
+  .sort((a,b)=>new Date(a.start_time)-new Date(b.start_time)).slice(0,80);
  const F=[1,1,2,6,24,120,720],pois=(l,k)=>Math.exp(-l)*Math.pow(l,k)/F[k];
  const erf=x=>{const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);return s*(1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x));};
  const norm=p=>0.5*(1+erf(p/Math.SQRT2)),pc=p=>Math.round(p*100)+'%';
- const avg=(s,fallback)=>s&&s.n>=2?{gf:s.gf/s.n,ga:s.ga/s.n,n:s.n}:{gf:fallback,ga:fallback,n:0};
+ const avg=(s,fallback)=>s&&s.n>=1?{gf:s.gf/s.n,ga:s.ga/s.n,n:s.n}:{gf:fallback,ga:fallback,n:0};
  let html='',shown=0;window.__preds=[];
  for(const m of upcoming){
   const isBasket=m.sport.name==='Μπάσκετ';
   const base=isBasket?78:1.35;
   const H=avg(stats[m.sport.name+'|'+m.home_team.name],base);
   const A=avg(stats[m.sport.name+'|'+m.away_team.name],base);
-  if(!H.n&&!A.n)continue;
+  // include even without form, using league base
   const lh=Math.max(isBasket?55:0.25,(H.gf+A.ga)/2*(isBasket?1.01:1.12));
   const la=Math.max(isBasket?55:0.2,(A.gf+H.ga)/2*(isBasket?0.99:0.92));
   const time=new Date(m.start_time).toLocaleString('el-GR',{weekday:'short',hour:'2-digit',minute:'2-digit'});
