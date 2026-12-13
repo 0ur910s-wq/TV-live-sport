@@ -78,7 +78,7 @@ h2{font-size:18px;margin:20px 0 12px}.count{background:#2a2a2a;padding:3px 9px;b
  const erf=x=>{const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);return s*(1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x));};
  const norm=p=>0.5*(1+erf(p/Math.SQRT2)),pc=p=>Math.round(p*100)+'%';
  const avg=(s,fallback)=>s&&s.n>=2?{gf:s.gf/s.n,ga:s.ga/s.n,n:s.n}:{gf:fallback,ga:fallback,n:0};
- let html='',shown=0;
+ let html='',shown=0;window.__preds=[];
  for(const m of upcoming){
   const isBasket=m.sport.name==='Μπάσκετ';
   const base=isBasket?78:1.35;
@@ -103,7 +103,7 @@ h2{font-size:18px;margin:20px 0 12px}.count{background:#2a2a2a;padding:3px 9px;b
   }
   html+=`<div class="predCard"><div class="meta">${m.sport.name} · ${m.competition.name} · ${time} · φόρμα: ${H.n} / ${A.n} ματς</div>
   <div class="teams">${m.home_team.name} – ${m.away_team.name}</div>${bar}<div class="predPicks">${picks}</div></div>`;
-  shown++;
+  shown++;window.__preds.push({home:m.home_team.name,away:m.away_team.name,picks});
  }
  document.getElementById('predList').innerHTML=html||'<div class="predNote">Δεν βρέθηκαν αγώνες με αρκετά δεδομένα φόρμας.</div>';
  document.getElementById('predStatus').textContent=shown?shown+' αγώνες με προγνωστικό από πραγματική φόρμα.':'';
@@ -221,4 +221,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)auto()});
 let dp=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("installBar").style.display="block"});
 $("installBtn").onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;$("installBar").style.display="none";dp=null}};$("installX").onclick=()=>$("installBar").style.display="none";
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
-</script><style>#sb{position:fixed;right:12px;bottom:10px;z-index:999;background:#222;border:1px solid #555;border-radius:30px;padding:8px 12px;color:white;font:700 12px system-ui}</style><div id=sb>🟢 <span id=st>Online…</span></div><script>(()=>{let id=sessionStorage.sid||(sessionStorage.sid=crypto.randomUUID());async function p(){try{let r=await fetch('/api/heartbeat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({session:id})});st.textContent=(await r.json()).online+' online'}catch{st.textContent='μη διαθέσιμο'}}p();setInterval(()=>!document.hidden&&p(),30000)})()</script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "fe12cf515adc41bc8b9b5436207bff79"}'></script><!-- End Cloudflare Web Analytics --></body></html>
+</script><style>#sb{position:fixed;right:12px;bottom:10px;z-index:999;background:#222;border:1px solid #555;border-radius:30px;padding:8px 12px;color:white;font:700 12px system-ui}</style><div id=sb>🟢 <span id=st>Online…</span></div><script>(()=>{let id=sessionStorage.sid||(sessionStorage.sid=crypto.randomUUID());async function p(){try{let r=await fetch('/api/heartbeat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({session:id})});st.textContent=(await r.json()).online+' online'}catch{st.textContent='μη διαθέσιμο'}}p();setInterval(()=>!document.hidden&&p(),30000)})()</script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "fe12cf515adc41bc8b9b5436207bff79"}'></script><!-- End Cloudflare Web Analytics -->
+<script>
+setInterval(()=>{if(!window.__preds)return;document.querySelectorAll('.card,article,li,div').forEach(el=>{if(el.dataset.predDone||el.children.length>8)return;const t=el.textContent||'';const pr=window.__preds.find(x=>t.includes(x.home)&&t.includes(x.away));if(pr&&t.length<500){el.dataset.predDone='1';const d=document.createElement('div');d.style.cssText='margin-top:8px;font-size:12px;color:#9be15d';d.textContent='🎯 '+pr.picks.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');el.appendChild(d);}});},3000);
+</script>
+</body></html>
