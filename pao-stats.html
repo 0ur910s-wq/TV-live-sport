@@ -47,14 +47,14 @@ tbody tr.prow{cursor:pointer}tbody tr.prow:active{background:#00a86b22}
 .next-match{margin:18px 0 0;padding:16px 18px;border:1px solid #2e7d4f;border-radius:18px;background:linear-gradient(110deg,#14532d,#0d2418 70%);display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .next-match .nm-label{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--lime);font-weight:800}
 .next-match .nm-teams{font-size:clamp(17px,4.5vw,23px);font-weight:800;width:100%}
-".next-match .nm-meta{color:#d7e8dc;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 16px}
-.nm-countdown{display:flex;gap:6px;align-items:stretch}
+.next-match .nm-meta{color:#d7e8dc;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 16px}
+.nm-countdown{display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;align-items:stretch;width:100%;max-width:340px}
 .nm-countdown .cd-ico{align-self:center;font-size:15px}
-.cd-box{min-width:52px;padding:5px 8px 4px;border:1px solid #2e7d4f;border-radius:10px;background:rgba(0,0,0,.28);text-align:center;line-height:1.05}
+.cd-box{flex:1 1 0;min-width:0;padding:5px 8px 4px;border:1px solid #2e7d4f;border-radius:10px;background:rgba(0,0,0,.28);text-align:center;line-height:1.05}
 .cd-box b{display:block;font-size:17px;color:#b6f09c;font-variant-numeric:tabular-nums}
 .cd-box span{display:block;font-size:9px;letter-spacing:1px;color:#9fc7ab;font-weight:800;margin-top:2px}
 .cd-live{align-self:center;padding:6px 14px;border:1px solid #2e7d4f;border-radius:999px;background:rgba(0,0,0,.28);color:#ffb3b3;font-weight:800;font-size:14px}
-@media(max-width:640px){.next-match{padding:14px}.next-match .nm-meta{font-size:13px}.cd-box{min-width:46px;padding:4px 6px 3px}.cd-box b{font-size:15px}}
+@media(max-width:640px){.next-match{padding:14px}.next-match .nm-meta{font-size:13px}.cd-box{min-width:0;padding:4px 6px 3px}.cd-box b{font-size:15px}}
 </style></head><body><main class="wrap">
 <header class="top"><div class="brand"><div class="clover"><svg viewBox="0 0 100 100" width="34" height="34"><path d="M50 44 C36 44 28 32 30 20 C32 9 44 6 50 16 C56 6 68 9 70 20 C72 32 64 44 50 44Z" fill="#fff"/><path d="M46 50 C34 58 20 56 14 46 C9 37 16 27 27 31 C34 26 45 36 46 50Z" fill="#fff"/><path d="M54 50 C66 58 80 56 86 46 C91 37 84 27 73 31 C66 26 55 36 54 50Z" fill="#fff"/><path d="M50 54 Q48 76 40 92" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg></div><div><div class="eyebrow">Green dynasty · analytics</div><h1>Panathinaikos Stats <span style="color:var(--lime)">PRO</span></h1><div class="season">EuroLeague 2026–27 · Player dashboard</div></div></div><div class="pill" id="dataPill">● Φόρτωση ζωντανών δεδομένων…</div></header>
 <section class="next-match" id="nextMatch"><div class="nm-label">🏀 Επόμενος αγώνας · EuroLeague</div><div class="nm-teams" id="nmTeams">Φόρτωση…</div><div class="nm-meta" id="nmMeta"></div><div id="nmCountdown" class="nm-countdown" aria-label="Αντίστροφη μέτρηση για τον επόμενο αγώνα"></div></section><section class="hero"><div><div class="eyebrow">The numbers behind the game</div><h2>Η στατιστική εικόνα του Εξάστερου</h2><p>Ατομικές επιδόσεις, shooting efficiency και συγκρίσεις παικτών.</p></div><div class="record"><strong id="record">8–4</strong><span id="recordSub">EuroLeague record · through Round 12</span></div></section>
