@@ -76,12 +76,12 @@ function updateCards(){let top=[...players].sort((a,b)=>b.pts-a.pts)[0],pir=[...
 async function loadLive(){
  const now=new Date(),startYear=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1,season='E'+startYear;
  const base='https://api-live.euroleague.net/v3/competitions/E';
- const q='?SeasonMode=Single&SeasonCode='+season+'&statisticMode=PerGame&limit=500';
+ const q='?SeasonMode=Single&SeasonCode='+season+'&statisticMode=Accumulated&limit=500';
  const [trad,adv]=await Promise.all([fetch(base+'/statistics/players/traditional'+q).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch(base+'/statistics/players/advanced'+q).then(r=>r.ok?r.json():{players:[]}).catch(()=>({players:[]}))]);
  const tsMap={};(adv.players||[]).forEach(x=>{tsMap[x.player.code]=parseFloat(x.trueShootingPercentage)});
- const pan=(trad.players||[]).filter(x=>(x.player.team.code||'').split(';').includes('PAN'));
+ const pan=(trad.players||[]).filter(x=>(x.player.team.code||'').split(';').includes('PAN')&&x.gamesPlayed>=1);
  if(pan.length<5)throw 0;
- players=pan.map(x=>{let surname=(x.player.name.split(',')[0]||'').trim();return{name:titleName(x.player.name),name_gr:GR[surname]||titleName(x.player.name),pos:POS[surname]||'',g:Math.round(x.gamesPlayed),min:fmtMin(x.minutesPlayed),pts:x.pointsScored,reb:x.totalRebounds,ast:x.assists,stl:x.steals,to:x.turnovers,blk:x.blocks,three:x.threePointersAttempted>0?parseFloat(x.threePointersPercentage):null,ts:isNaN(tsMap[x.player.code])?null:tsMap[x.player.code],pir:x.pir}});
+ players=pan.map(x=>{let surname=(x.player.name.split(',')[0]||'').trim(),g=x.gamesPlayed,pg=v=>Math.round(v/g*10)/10;return{name:titleName(x.player.name),name_gr:GR[surname]||titleName(x.player.name),pos:POS[surname]||'',g:Math.round(g),min:fmtMin(x.minutesPlayed/g),pts:pg(x.pointsScored),reb:pg(x.totalRebounds),ast:pg(x.assists),stl:pg(x.steals),to:pg(x.turnovers),blk:pg(x.blocks),three:x.threePointersAttempted>0?parseFloat(x.threePointersPercentage):null,ts:isNaN(tsMap[x.player.code])?null:tsMap[x.player.code],pir:pg(x.pir)}});
  render();bars('pointsChart','pts');bars('tsChart','ts');updateCards();
  let round=Math.max(...players.map(p=>p.g)),standing=null;
  for(let r=round;r<=round+10;r++){let res=await fetch(base+'/seasons/'+season+'/rounds/'+r+'/basicstandings');if(!res.ok)break;let j=await res.json();let t=(j.teams||[]).find(t=>t.club.code==='PAN');if(t){standing=t;round=r}}
