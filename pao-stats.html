@@ -134,10 +134,10 @@ async function loadNext(){
   let time=d.toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Europe/Athens'});
   let venue=g.venue&&g.venue.name?g.venue.name.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):'';
   document.getElementById('nmTeams').textContent=home+' – '+away;
-  document.getElementById('nmMeta').innerHTML='<span>📅 '+day+'</span><span>🕘 '+time+'</span><span>📺 Novasports (EuroLeague)</span>'+(venue?'<span>🏟️ '+venue+'</span>':'')+'<span>Round '+g.round+'</span>';
+  document.getElementById('nmMeta').innerHTML='<span>📅 '+day+'</span><span>🕘 '+time+'</span><span>📺 Novasports Prime</span>'+(venue?'<span>🏟️ '+venue+'</span>':'')+'<span>Round '+g.round+'</span>';
  }catch(e){
   document.getElementById('nmTeams').textContent='Παναθηναϊκός – Ερυθρός Αστέρας';
-  document.getElementById('nmMeta').innerHTML='<span>📅 Τετάρτη 16 Δεκεμβρίου</span><span>🕘 21:15</span><span>📺 Novasports (EuroLeague)</span><span>🏟️ Telekom Center Athens</span><span>Round 17</span>';
+  document.getElementById('nmMeta').innerHTML='<span>📅 Τετάρτη 16 Δεκεμβρίου</span><span>🕘 21:15</span><span>📺 Novasports Prime</span><span>🏟️ Telekom Center Athens</span><span>Round 17</span>';
  }
 }
 loadNext();
