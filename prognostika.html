@@ -58,7 +58,7 @@ h2{font-size:18px;margin:20px 0 12px}.count{background:#2a2a2a;padding:3px 9px;b
 (async()=>{
  const fmt=d=>d.toISOString().slice(0,10);
  const today=new Date(); today.setHours(0,0,0,0);
- const days=[...Array(22)].map((_,i)=>{const d=new Date(today);d.setDate(d.getDate()-21+i);return fmt(d);});
+ const days=[...Array(24)].map((_,i)=>{const d=new Date(today);d.setDate(d.getDate()-21+i);return fmt(d);});
  const fetchDay=async d=>{try{const r=await fetch('https://widgetapi.athletiko.gr/widget/matches/daily/'+d);const x=await r.json();return Array.isArray(x)?x:[];}catch(e){return[];}};
  const all=(await Promise.all(days.map(fetchDay))).flat();
  const stats={};
