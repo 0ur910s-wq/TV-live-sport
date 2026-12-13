@@ -54,10 +54,16 @@ tbody tr.prow{cursor:pointer}tbody tr.prow:active{background:#00a86b22}
 .cd-box b{display:block;font-size:17px;color:#b6f09c;font-variant-numeric:tabular-nums}
 .cd-box span{display:block;font-size:9px;letter-spacing:1px;color:#9fc7ab;font-weight:800;margin-top:2px}
 .cd-live{align-self:center;padding:6px 14px;border:1px solid #2e7d4f;border-radius:999px;background:rgba(0,0,0,.28);color:#ffb3b3;font-weight:800;font-size:14px}
+.nm-radio{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}
+.nm-radio .nr-label{font-size:12px;color:#d7e8dc;font-weight:700}
+.nr-btn{padding:5px 11px;border:1px solid #2e7d4f;border-radius:999px;background:rgba(0,0,0,.28);color:#eaffef;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;line-height:1.2}
+.nr-btn:active{transform:scale(.97)}
+.nr-btn.playing{background:#1d7a44;border-color:#7ee2a0;color:#fff}
+.nr-note{font-size:11px;color:#9fc7ab}
 @media(max-width:640px){.next-match{padding:14px}.next-match .nm-meta{font-size:13px}.cd-box{min-width:0;padding:4px 6px 3px}.cd-box b{font-size:15px}}
 </style></head><body><main class="wrap">
 <header class="top"><div class="brand"><div class="clover"><svg viewBox="0 0 100 100" width="34" height="34"><path d="M50 44 C36 44 28 32 30 20 C32 9 44 6 50 16 C56 6 68 9 70 20 C72 32 64 44 50 44Z" fill="#fff"/><path d="M46 50 C34 58 20 56 14 46 C9 37 16 27 27 31 C34 26 45 36 46 50Z" fill="#fff"/><path d="M54 50 C66 58 80 56 86 46 C91 37 84 27 73 31 C66 26 55 36 54 50Z" fill="#fff"/><path d="M50 54 Q48 76 40 92" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg></div><div><div class="eyebrow">Green dynasty · analytics</div><h1>Panathinaikos Stats <span style="color:var(--lime)">PRO</span></h1><div class="season">EuroLeague 2026–27 · Player dashboard</div></div></div><div class="pill" id="dataPill">● Φόρτωση ζωντανών δεδομένων…</div></header>
-<section class="next-match" id="nextMatch"><div class="nm-label">🏀 Επόμενος αγώνας · EuroLeague</div><div class="nm-teams" id="nmTeams">Φόρτωση…</div><div class="nm-meta" id="nmMeta"></div><div id="nmCountdown" class="nm-countdown" aria-label="Αντίστροφη μέτρηση για τον επόμενο αγώνα"></div></section><section class="hero"><div><div class="eyebrow">The numbers behind the game</div><h2>Η στατιστική εικόνα του Εξάστερου</h2><p>Ατομικές επιδόσεις, shooting efficiency και συγκρίσεις παικτών.</p></div><div class="record"><strong id="record">8–4</strong><span id="recordSub">EuroLeague record · through Round 12</span></div></section>
+<section class="next-match" id="nextMatch"><div class="nm-label">🏀 Επόμενος αγώνας · EuroLeague</div><div class="nm-teams" id="nmTeams">Φόρτωση…</div><div class="nm-meta" id="nmMeta"></div><div id="nmCountdown" class="nm-countdown" aria-label="Αντίστροφη μέτρηση για τον επόμενο αγώνα"></div><div class="nm-radio"><span class="nr-label">📻 Άκουσέ το ραδιοφωνικά:</span><button type="button" class="nr-btn" id="btnEra" onclick="toggleRadio('era')">▶ ΕΡΑ Σπορ</button><button type="button" class="nr-btn" id="btnSfm" onclick="toggleRadio('sfm')">▶ ΣΠΟΡ FM 94.6</button><span class="nr-note" id="nrNote">ακρόαση από επίσημη ροή</span></div><audio id="radioAudio" preload="none"></audio></section><section class="hero"><div><div class="eyebrow">The numbers behind the game</div><h2>Η στατιστική εικόνα του Εξάστερου</h2><p>Ατομικές επιδόσεις, shooting efficiency και συγκρίσεις παικτών.</p></div><div class="record"><strong id="record">8–4</strong><span id="recordSub">EuroLeague record · through Round 12</span></div></section>
 <section class="cards">
 <div class="card"><label>Παίκτες στο dataset</label><strong id="count">16</strong><small>Roster statistics</small></div>
 <div class="card"><label>Πρώτος σκόρερ</label><strong id="topscorer">19.7</strong><small id="topname">Κέντρικ Ναν · PTS</small></div>
@@ -189,4 +195,14 @@ function openPlayer(name){
 }
 function closePlayer(){$('playerModal').classList.remove('open');document.body.style.overflow=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePlayer()});
-function setSort(k){document.getElementById('sort').value=k;render();}</script></body></html>
+function setSort(k){document.getElementById('sort').value=k;render();}
+const RADIO={era:{url:'https://radiostreaming.ert.gr/ert-erasport',btn:'btnEra',label:'ΕΡΑ Σπορ'},sfm:{url:'https://sportfm.live24.gr/sportfm7712',btn:'btnSfm',label:'ΣΠΟΡ FM 94.6'}};
+let radioNow=null;
+function radioUI(){for(const k in RADIO){const b=document.getElementById(RADIO[k].btn);const on=radioNow===k;b.classList.toggle('playing',on);b.textContent=(on?'⏸ ':'▶ ')+RADIO[k].label;}}
+function toggleRadio(k){const a=document.getElementById('radioAudio');const note=document.getElementById('nrNote');
+ if(radioNow===k){a.pause();a.removeAttribute('src');a.load();radioNow=null;note.textContent='ακρόαση από επίσημη ροή';radioUI();return;}
+ radioNow=k;note.textContent='σύνδεση…';radioUI();a.src=RADIO[k].url;
+ a.play().then(()=>{note.textContent='παίζει: '+RADIO[k].label+' · επίσημη ροή';}).catch(()=>{if(radioNow===k){radioNow=null;radioUI();note.textContent='δεν ξεκίνησε, ξαναπάτα';}});
+}
+document.getElementById('radioAudio').addEventListener('error',()=>{if(radioNow){radioNow=null;radioUI();document.getElementById('nrNote').textContent='η ροή δεν απάντησε, ξαναπάτα';}});
+</script></body></html>
