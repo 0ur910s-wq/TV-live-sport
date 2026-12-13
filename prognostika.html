@@ -47,10 +47,15 @@ h2{font-size:18px;margin:20px 0 12px}.count{background:#2a2a2a;padding:3px 9px;b
 .predPicks{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
 .predPick{border:1px solid #3a3f47;border-radius:20px;padding:5px 11px;font-size:12px}
 .predNote{color:#888;font-size:11px;line-height:1.5}
+.predSort{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px;align-items:center}
+.predSort span{color:#888;font-size:11px}
+.predSort button{background:#1a1d22;color:#ccc;border:1px solid #3a3f47;border-radius:20px;padding:5px 11px;font-size:12px;cursor:pointer}
+.predSort button.on{background:#f5b301;color:#111;border-color:#f5b301;font-weight:700}
 </style>
 <section id="predSection">
 <h2>🎯 Προγνωστικά</h2>
 <div class="predNote" id="predStatus">Υπολογισμός από φόρμα ομάδων τελευταίων 3 εβδομάδων…</div>
+<div class="predSort"><span>Ταξινόμηση:</span><button data-psort="time" class="on">🕐 Ώρα</button><button data-psort="prob">🎯 Πιθανότητα</button><button data-psort="league">🏆 Πρωτάθλημα</button></div>
 <div id="predList" style="margin-top:12px"></div>
 <div class="predNote">Πιθανότητες από μοντέλο Poisson (ποδόσφαιρο) και αναμενόμενους πόντους (μπάσκετ), με βάση πρόσφατα αποτελέσματα από το Athletiko. Εκτίμηση, όχι εγγύηση αποτελέσματος. Παίξε υπεύθυνα.</div>
 </section>
@@ -78,7 +83,7 @@ h2{font-size:18px;margin:20px 0 12px}.count{background:#2a2a2a;padding:3px 9px;b
  const erf=x=>{const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);return s*(1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x));};
  const norm=p=>0.5*(1+erf(p/Math.SQRT2)),pc=p=>Math.round(p*100)+'%';
  const avg=(s,fallback)=>s&&s.n>=1?{gf:s.gf/s.n,ga:s.ga/s.n,n:s.n}:{gf:fallback,ga:fallback,n:0};
- let html='',shown=0;window.__preds=[];
+ let shown=0;window.__preds=[];const predCards=[];
  for(const m of upcoming){
   const isBasket=m.sport.name==='Μπάσκετ';
   const base=isBasket?78:1.35;
@@ -88,9 +93,9 @@ h2{font-size:18px;margin:20px 0 12px}.count{background:#2a2a2a;padding:3px 9px;b
   const lh=Math.max(isBasket?55:0.25,(H.gf+A.ga)/2*(isBasket?1.01:1.12));
   const la=Math.max(isBasket?55:0.2,(A.gf+H.ga)/2*(isBasket?0.99:0.92));
   const time=new Date(m.start_time).toLocaleString('el-GR',{weekday:'short',hour:'2-digit',minute:'2-digit'});
-  let bar='',picks='';
+  let bar='',picks='',prob=0;
   if(isBasket){
-   const pWin=norm((lh-la)/12),total=lh+la,line=Math.round(total*2)/2;
+   const pWin=norm((lh-la)/12),total=lh+la,line=Math.round(total*2)/2;prob=Math.max(pWin,1-pWin);
    const pOver=1-norm((line-total)/14);
    bar=`<div class="predBar"><div style="background:#2e9e5b;width:${pWin*100}%">${pc(pWin)}</div><div style="background:#c0392b;width:${(1-pWin)*100}%">${pc(1-pWin)}</div></div>`;
    picks=`<span class="predPick">Αναμενόμενο σκορ <b>${Math.round(lh)}–${Math.round(la)}</b></span><span class="predPick">Over ${line} <b>${pc(pOver)}</b></span><span class="predPick">Under ${line} <b>${pc(1-pOver)}</b></span>`;
@@ -98,14 +103,16 @@ h2{font-size:18px;margin:20px 0 12px}.count{background:#2a2a2a;padding:3px 9px;b
    let h=0,d=0,a=0,over=0,gg=0;
    for(let i=0;i<7;i++)for(let j=0;j<7;j++){const p=pois(lh,i)*pois(la,j);
     if(i>j)h+=p;else if(i===j)d+=p;else a+=p;if(i+j>2.5)over+=p;if(i>0&&j>0)gg+=p;}
-   bar=`<div class="predBar"><div style="background:#2e9e5b;width:${h*100}%">1 ${pc(h)}</div><div style="background:#666;width:${d*100}%">Χ ${pc(d)}</div><div style="background:#c0392b;width:${a*100}%">2 ${pc(a)}</div></div>`;
+   prob=Math.max(h,d,a);bar=`<div class="predBar"><div style="background:#2e9e5b;width:${h*100}%">1 ${pc(h)}</div><div style="background:#666;width:${d*100}%">Χ ${pc(d)}</div><div style="background:#c0392b;width:${a*100}%">2 ${pc(a)}</div></div>`;
    picks=`<span class="predPick">Over 2.5 <b>${pc(over)}</b></span><span class="predPick">Γκολ-Γκολ <b>${pc(gg)}</b></span><span class="predPick">Αναμενόμενα γκολ <b>${lh.toFixed(2)}–${la.toFixed(2)}</b></span>`;
   }
-  html+=`<div class="predCard"><div class="meta">${m.sport.name} · ${m.competition.name} · ${time} · φόρμα: ${H.n} / ${A.n} ματς</div>
-  <div class="teams">${m.home_team.name} – ${m.away_team.name}</div>${bar}<div class="predPicks">${picks}</div></div>`;
+  predCards.push({t:new Date(m.start_time).getTime(),prob,league:(m.competition.name||'')+' '+(m.sport.name||''),html:`<div class="predCard"><div class="meta">${m.sport.name} · ${m.competition.name} · ${time} · φόρμα: ${H.n} / ${A.n} ματς</div>
+  <div class="teams">${m.home_team.name} – ${m.away_team.name}</div>${bar}<div class="predPicks">${picks}</div></div>`});
   shown++;window.__preds.push({home:m.home_team.name,away:m.away_team.name,picks});
  }
- document.getElementById('predList').innerHTML=html||'<div class="predNote">Δεν βρέθηκαν αγώνες με αρκετά δεδομένα φόρμας.</div>';
+ const renderPreds=mode=>{const arr=[...predCards];if(mode==='prob')arr.sort((a,b)=>b.prob-a.prob||a.t-b.t);else if(mode==='league')arr.sort((a,b)=>a.league.localeCompare(b.league,'el')||a.t-b.t);else arr.sort((a,b)=>a.t-b.t);document.getElementById('predList').innerHTML=arr.map(x=>x.html).join('')||'<div class="predNote">Δεν βρέθηκαν αγώνες με αρκετά δεδομένα φόρμας.</div>';};
+ renderPreds('time');
+ document.querySelectorAll('[data-psort]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-psort]').forEach(x=>x.classList.toggle('on',x===b));renderPreds(b.dataset.psort);});
  document.getElementById('predStatus').textContent=shown?shown+' αγώνες με προγνωστικό από πραγματική φόρμα.':'';
 })();
 </script>
@@ -225,6 +232,6 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
 <script>
 setInterval(()=>{if(!window.__preds)return;document.querySelectorAll('#liveList .card,#scheduledList .card,#upList .card,#allList .card').forEach(el=>{if(el.dataset.predDone)return;const t=el.textContent||'';const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const nt=norm(t);const pr=window.__preds.find(x=>{const h=norm(x.home).split(' ').filter(w=>w.length>3),a=norm(x.away).split(' ').filter(w=>w.length>3);return a.some(w=>nt.includes(w.slice(0,4)));});if(pr){el.dataset.predDone='1';const d=document.createElement('div');d.style.cssText='margin-top:8px;font-size:12px;color:#9be15d';d.textContent='🎯 '+pr.picks.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');el.appendChild(d);}});},3000);
 </script>
-<button id="installAppBtn" style="position:fixed;left:10px;bottom:64px;z-index:99;padding:9px 14px;border-radius:999px;border:0;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">📱 Εγκατάσταση App</button>
+<button id="installAppBtn" style="position:absolute;left:10px;bottom:10px;z-index:99;padding:9px 14px;border-radius:999px;border:0;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">📱 Εγκατάσταση App</button>
 <script>let __dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();__dp=e});document.getElementById('installAppBtn').onclick=async()=>{if(__dp){__dp.prompt();await __dp.userChoice;__dp=null}else alert('Για εγκατάσταση: πάτα τις 3 τελείες (⋮) στον browser και διάλεξε «Εγκατάσταση εφαρμογής» ή «Προσθήκη στην αρχική οθόνη».')};if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});</script>
 </body></html>
