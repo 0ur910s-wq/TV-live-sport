@@ -26,6 +26,10 @@ h2{font-size:18px;margin:20px 0 12px}.count{background:#2a2a2a;padding:3px 9px;b
 .badge.live{animation:blinkLive .8s steps(2,start) infinite}.card.live{animation:livePulse 1.6s infinite}@keyframes blinkLive{50%{opacity:.25}}@keyframes livePulse{50%{border-left-color:#fff;box-shadow:0 0 0 2px rgba(255,71,87,.45)}}body.light{filter:invert(1) hue-rotate(180deg)}body.light img{filter:invert(1) hue-rotate(180deg)}</style></head><body>
 <button id="themeToggle" style="position:fixed;bottom:64px;right:10px;z-index:99;padding:8px 12px;border-radius:999px;border:1px solid #444;background:#222;color:#fff;cursor:pointer">🌙/☀️</button><script>const tt=document.getElementById("themeToggle");if(localStorage.getItem("sports_theme")==="light")document.body.classList.add("light");tt.onclick=()=>{document.body.classList.toggle("light");localStorage.setItem("sports_theme",document.body.classList.contains("light")?"light":"dark")};</script><header><div class="top"><div><div class="logo">SPORTS <span>LIVE</span> 🇬🇷</div><div class="dim">Πηγή: athletiko.gr/tvprogram</div></div><div><div id="clock">--:--:--</div><div class="dim" id="dateLine" style="text-align:right"></div></div></div></header>
 <div class="wrap">
+<section id="liveSection" aria-label="Live αγώνες" style="margin-bottom:6px">
+<h2 style="margin-top:2px">🔴 Επιβεβαιωμένα LIVE <span class="count" id="liveCount">0</span> <small style="color:#888;font-size:11px;font-weight:400">v16:41</small></h2><div class="grid" id="liveList"><div class="empty">Φόρτωση live αγώνων…</div></div>
+<h2>📺 Μεταδόσεις τώρα βάσει προγράμματος <span class="count" id="scheduledCount">0</span><small style="display:block;color:#aaa;font-size:12px;font-weight:400">Η ώρα έναρξης δεν επιβεβαιώνει ότι ο αγώνας παίζεται.</small></h2><div class="grid" id="scheduledList"><div class="empty">Φόρτωση μεταδόσεων…</div></div>
+</section>
 <div class="box"><b>Πηγή:</b> <a href="https://www.athletiko.gr/tvprogram" target="_blank" rel="noopener" style="color:#7ab8ff">athletiko.gr/tvprogram</a><span id="pill" class="pill" role="status" aria-live="polite">ΦΟΡΤΩΣΗ…</span>
 <div id="stxt" style="margin-top:6px;color:#bbb"></div><div id="dbg" class="dim"></div><div style="margin-top:9px"><button class="btn" id="refresh">🔄 Ανανέωση τώρα</button></div></div>
 <input id="search" aria-label="Αναζήτηση" autocomplete="off" placeholder="Αναζήτηση: ομάδα, διοργάνωση ή κανάλι…" style="margin-bottom:10px">
@@ -52,8 +56,6 @@ h2{font-size:18px;margin:20px 0 12px}.count{background:#2a2a2a;padding:3px 9px;b
 .predSort button{background:#1a1d22;color:#ccc;border:1px solid #3a3f47;border-radius:20px;padding:5px 11px;font-size:12px;cursor:pointer}
 .predSort button.on{background:#f5b301;color:#111;border-color:#f5b301;font-weight:700}
 </style>
-<h2>🔴 Επιβεβαιωμένα LIVE <span class="count" id="liveCount">0</span></h2><div class="grid" id="liveList"></div>
-<h2>📺 Μεταδόσεις τώρα βάσει προγράμματος <span class="count" id="scheduledCount">0</span><small style="display:block;color:#aaa;font-size:12px;font-weight:400">Η ώρα έναρξης δεν επιβεβαιώνει ότι ο αγώνας παίζεται.</small></h2><div class="grid" id="scheduledList"></div>
 <section id="predSection">
 <h2>🎯 Προγνωστικά</h2>
 <div class="predNote" id="predStatus">Υπολογισμός από φόρμα ομάδων τελευταίων 3 εβδομάδων…</div>
@@ -121,7 +123,6 @@ h2{font-size:18px;margin:20px 0 12px}.count{background:#2a2a2a;padding:3px 9px;b
 <h2>⏭️ Επόμενες 6 ώρες <span class="count" id="upCount">0</span></h2><div class="grid" id="upList"></div>
 <h2>📅 Όλο το πρόγραμμα <span class="count" id="allCount">0</span></h2><div class="grid" id="allList"></div>
 <div class="footer">Διάρκειες (εκτίμηση): ποδόσφαιρο/βόλεϊ/μπάσκετ 120′, χάντμπολ 100′, τένις/F1 150′, NFL 200′, μαραθώνιος 300′, εκπομπή 90′. Όταν υπάρχει σκορ από το Athletiko, η ένδειξη Live/Τελικό βασίζεται σε αυτό.<br>Για 100% επιβεβαίωση δες το κανάλι.</div></div>
-<div id="installBar" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:50;background:#fff;color:#121212;border-radius:16px;padding:13px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5)"><div style="display:flex;gap:10px;align-items:center"><span style="font-size:24px">📱</span><b style="flex:1">Εγκατάσταση εφαρμογής</b><button id="installBtn" class="btn">Εγκατάσταση</button><button class="chip" id="installX" aria-label="Κλείσιμο" style="color:#121212">✕</button></div></div>
 <script>
 const $=id=>document.getElementById(id),LS=localStorage;
 try{LS.removeItem("sports_cache")}catch{}
@@ -227,13 +228,10 @@ let lastLoad=Date.now();
 const auto=()=>{if(Date.now()-lastLoad>30*6e4){lastLoad=Date.now();load()}loadScores();checkRem()};
 tick();updNotif();load();loadScores();setInterval(tick,1000);setInterval(()=>{checkRem();render()},30000);setInterval(()=>{if(!document.hidden)auto()},30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)auto()});
-let dp=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("installBar").style.display="block"});
-$("installBtn").onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;$("installBar").style.display="none";dp=null}};$("installX").onclick=()=>$("installBar").style.display="none";
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 </script><style>#sb{position:fixed;right:12px;bottom:10px;z-index:999;background:#222;border:1px solid #555;border-radius:30px;padding:8px 12px;color:white;font:700 12px system-ui}</style><div id=sb>🟢 <span id=st>Online…</span></div><script>(()=>{let id=sessionStorage.sid||(sessionStorage.sid=crypto.randomUUID());async function p(){try{let r=await fetch('/api/heartbeat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({session:id})});st.textContent=(await r.json()).online+' online'}catch{st.textContent='μη διαθέσιμο'}}p();setInterval(()=>!document.hidden&&p(),30000)})()</script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "fe12cf515adc41bc8b9b5436207bff79"}'></script><!-- End Cloudflare Web Analytics -->
 <script>
 setInterval(()=>{if(!window.__preds)return;document.querySelectorAll('#liveList .card,#scheduledList .card,#upList .card,#allList .card').forEach(el=>{if(el.dataset.predDone)return;const t=el.textContent||'';const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const nt=norm(t);const pr=window.__preds.find(x=>{const h=norm(x.home).split(' ').filter(w=>w.length>3),a=norm(x.away).split(' ').filter(w=>w.length>3);return a.some(w=>nt.includes(w.slice(0,4)));});if(pr){el.dataset.predDone='1';const d=document.createElement('div');d.style.cssText='margin-top:8px;font-size:12px;color:#9be15d';d.textContent='🎯 '+pr.picks.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');el.appendChild(d);}});},3000);
 </script>
-<button id="installAppBtn" style="position:absolute;left:10px;bottom:10px;z-index:99;padding:9px 14px;border-radius:999px;border:0;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">📱 Εγκατάσταση App</button>
-<script>let __dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();__dp=e});document.getElementById('installAppBtn').onclick=async()=>{if(__dp){__dp.prompt();await __dp.userChoice;__dp=null}else alert('Για εγκατάσταση: πάτα τις 3 τελείες (⋮) στον browser και διάλεξε «Εγκατάσταση εφαρμογής» ή «Προσθήκη στην αρχική οθόνη».')};if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});</script>
 </body></html>
