@@ -106,7 +106,7 @@ select,input[type=search]{width:100%;padding:11px;border-radius:12px;border:1px 
     <button data-n="15">Τελευταία 15</button>
     <button id="refreshBtn">🔄 Ανανέωση</button>
   </div>
-  <div class="legend"><i style="background:var(--home)"></i>εντός έδρας<i style="background:var(--away)"></i>εκτός έδρας · <b>σειρά αγώνων: από αριστερά προς τα δεξιά, ο πιο πρόσφατος πρώτος</b> και μετά οι προηγούμενοι</div>
+  <div class="legend"><i style="background:var(--home)"></i>εντός έδρας<i style="background:var(--away)"></i>εκτός έδρας · <b>σειρά αγώνων: από αριστερά προς τα δεξιά, ο παλαιότερος πρώτος → ο πιο πρόσφατος τελευταίος</b></div>
 </section>
 
 <section class="sec">
@@ -252,7 +252,7 @@ let currentRows=[];
 function renderPlayers(){
   const q=$('search').value.trim().toLowerCase();
   const rows=state.players.map(p=>{
-    const gs=p.games.slice(0,state.n);
+    const gs=p.games.slice(0,state.n).slice().reverse(); /* δείγμα: τελευταία N, εμφάνιση παλαιότερος→πιο πρόσφατος */
     if(!gs.length)return null;
     const avg=gs.reduce((s,g)=>s+g[state.cat],0)/gs.length;
     return{...p,gs,avg};
@@ -273,7 +273,7 @@ function renderPlayers(){
 }
 function openPlayer(p){
   if(!p)return;
-  const gs=p.games.slice(0,state.n),n=gs.length||1;
+  const gs=p.games.slice(0,state.n).slice().reverse(),n=gs.length||1; /* παλαιότερος→πιο πρόσφατος */
   const avg=k=>gs.reduce((s,g)=>s+(g[k]||0),0)/n;
   const tot=k=>gs.reduce((s,g)=>s+(g[k]||0),0);
   const pct=(a,b)=>tot(b)?(100*tot(a)/tot(b)).toFixed(1)+'%':'—';
@@ -290,7 +290,7 @@ function openPlayer(p){
    '<div class="phead">'+(p.photo?'<img class="pphoto" src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" onerror="this.outerHTML=\'<div class=&quot;pinitials&quot;>'+esc(initials)+'</div>\'">':'<div class="pinitials">'+esc(initials)+'</div>')+
    '<div><h2>'+esc(p.name)+'</h2><div class="sub">'+esc(p.pos||'Θέση —')+(p.jersey?' · #'+esc(p.jersey):'')+'<br>'+esc(team?team.name:'')+' · '+(state.league==='nba'?'NBA':'EuroLeague')+'<br>Πραγματικά στατιστικά · δείγμα τελευταίων '+gs.length+' αγώνων · μέσοι όροι ανά αγώνα</div></div></div>'+
    '<div class="statGrid">'+boxes.map(b=>'<div class="statBox"><b>'+(typeof b[1]==='number'?b[1].toFixed(1):b[1])+'</b><span>'+b[0]+'</span></div>').join('')+'</div>'+
-   '<h3>Ανά αγώνα — σειρά: πιο πρόσφατος πρώτος, μετά οι προηγούμενοι</h3><div class="tscroll"><table class="gtable"><thead><tr><th>Ημερομηνία</th><th>Αντίπαλος</th><th>Λεπτά</th><th>Πόντοι</th><th>Ριμπ.</th><th>Ασίστ</th><th>3Π</th><th>Κλεψ.</th><th>Τάπες</th><th>Λάθη</th><th>FG</th><th>FT</th><th>+/-</th></tr></thead><tbody>'+
+   '<h3>Ανά αγώνα — σειρά: παλαιότερος πρώτος → πιο πρόσφατος τελευταίος</h3><div class="tscroll"><table class="gtable"><thead><tr><th>Ημερομηνία</th><th>Αντίπαλος</th><th>Λεπτά</th><th>Πόντοι</th><th>Ριμπ.</th><th>Ασίστ</th><th>3Π</th><th>Κλεψ.</th><th>Τάπες</th><th>Λάθη</th><th>FG</th><th>FT</th><th>+/-</th></tr></thead><tbody>'+
    gs.map(g=>'<tr><td>'+esc(fmtDay(g.date))+'</td><td>'+(g.home?'vs ':'@ ')+esc(g.opp)+'</td><td>'+g.min.toFixed(0)+'</td><td><b>'+g.pts+'</b></td><td>'+g.reb+'</td><td>'+g.ast+'</td><td>'+g.tpm+'/'+g.tpa+'</td><td>'+g.stl+'</td><td>'+g.blk+'</td><td>'+g.to+'</td><td>'+g.fgm+'/'+g.fga+'</td><td>'+g.ftm+'/'+g.fta+'</td><td>'+(g.pm>0?'+':'')+g.pm+'</td></tr>').join('')+
    '</tbody></table></div>'+
    '<p class="note">Τα ποσοστά FG%, 3P%, FT% υπολογίζονται από τα σύνολα του δείγματος. '+(state.league==='nba'?'Το Eff. είναι υπολογισμός απόδοσης από τα στατιστικά αγώνα.':'Το PIR είναι η επίσημη αξιολόγηση EuroLeague.')+'</p>'+
