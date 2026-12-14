@@ -27,7 +27,7 @@ h2{font-size:18px;margin:20px 0 12px}.count{background:#2a2a2a;padding:3px 9px;b
 <button id="themeToggle" style="position:fixed;bottom:64px;right:10px;z-index:99;padding:8px 12px;border-radius:999px;border:1px solid #444;background:#222;color:#fff;cursor:pointer">🌙/☀️</button><script>const tt=document.getElementById("themeToggle");if(localStorage.getItem("sports_theme")==="light")document.body.classList.add("light");tt.onclick=()=>{document.body.classList.toggle("light");localStorage.setItem("sports_theme",document.body.classList.contains("light")?"light":"dark")};</script><header><div class="top"><div><div class="logo">SPORTS <span>LIVE</span> 🇬🇷</div><div class="dim">Πηγή: athletiko.gr/tvprogram</div></div><div><div id="clock">--:--:--</div><div class="dim" id="dateLine" style="text-align:right"></div></div></div></header>
 <div class="wrap">
 <section id="liveSection" aria-label="Live αγώνες" style="margin-bottom:6px">
-<h2 style="margin-top:2px">🔴 Επιβεβαιωμένα LIVE <span class="count" id="liveCount">0</span> <small style="color:#888;font-size:11px;font-weight:400">v11:56</small></h2><div class="grid" id="liveList"><div class="empty">Φόρτωση live αγώνων…</div></div>
+<h2 style="margin-top:2px">🔴 Επιβεβαιωμένα LIVE <span class="count" id="liveCount">0</span> <small style="color:#888;font-size:11px;font-weight:400">v12:03</small></h2><div class="grid" id="liveList"><div class="empty">Φόρτωση live αγώνων…</div></div>
 <h2>📺 Μεταδόσεις τώρα βάσει προγράμματος <span class="count" id="scheduledCount">0</span><small style="display:block;color:#aaa;font-size:12px;font-weight:400">Η ώρα έναρξης δεν επιβεβαιώνει ότι ο αγώνας παίζεται.</small></h2><div class="grid" id="scheduledList"><div class="empty">Φόρτωση μεταδόσεων…</div></div>
 </section>
 <div class="box"><b>Πηγή:</b> <a href="https://www.athletiko.gr/tvprogram" target="_blank" rel="noopener" style="color:#7ab8ff">athletiko.gr/tvprogram</a><span id="pill" class="pill" role="status" aria-live="polite">ΦΟΡΤΩΣΗ…</span>
@@ -65,14 +65,14 @@ h2{font-size:18px;margin:20px 0 12px}.count{background:#2a2a2a;padding:3px 9px;b
 </section>
 <script>
 (async()=>{
- const fmt=d=>d.toISOString().slice(0,10);
+ const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
  const today=new Date(); today.setHours(0,0,0,0);
  const days=[...Array(22)].map((_,i)=>{const d=new Date(today);d.setDate(d.getDate()-21+i);return fmt(d);});
  const fetchDay=async d=>{try{const r=await fetch('https://widgetapi.athletiko.gr/widget/matches/daily/'+d);const x=await r.json();return Array.isArray(x)?x:[];}catch(e){return[];}};
  const all=(await Promise.all(days.map(fetchDay))).flat();
  // Μόνο αγώνες με τηλεοπτική μετάδοση σήμερα: περίμενε το TV πρόγραμμα της σελίδας (ίδια πηγή, χωρίς δεύτερο fetch)
  const tvEvents=await (async()=>{for(let i=0;i<80;i++){if(window.__tvReady)return (window.__EV||[]).filter(ev=>ev.channel&&ev.channel!=='—'&&ev.start.toDateString()===today.toDateString()).map(ev=>({title:ev.title,channel:ev.channel,start:ev.start}));await new Promise(r=>setTimeout(r,500));}return[];})();
- const ntok=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ς/g,'σ').replace(/[^a-zα-ω0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2);
+ const ntok=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ς/g,'σ').replace(/τζ/g,'τσ').replace(/[^a-zα-ω0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2);
  const teamHit=(name,title)=>{const tt=ntok(title);return ntok(name).some(w=>tt.some(y=>y===w||y.startsWith(w.slice(0,4))||w.startsWith(y.slice(0,4))));};
  const broadcastFor=m=>tvEvents.find(ev=>Math.abs(ev.start-new Date(m.start_time))<=90*6e4&&teamHit(m.home_team.name,ev.title)&&teamHit(m.away_team.name,ev.title));
  const stats={};
@@ -181,7 +181,7 @@ async function load(){setStatus("","ΦΟΡΤΩΣΗ…","Ανάκτηση του 
 async function loadScores(){const d=n=>{const x=new Date(Date.now()-n*864e5);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
  try{const b=await Promise.all([1,0].map(n=>fetch("https://widgetapi.athletiko.gr/widget/matches/daily/"+d(n)).then(r=>r.json()).then(x=>Array.isArray(x)?x:[])));SC=b.flat();scErr="";ensureLiveEvents()}catch(e){scErr="Σκορ μη διαθέσιμα: "+e}
  render()}
-const stat=m=>String(m.match_status||m.status||"").toLowerCase();
+const stat=m=>String(m?.match_status||m?.status||"").toLowerCase();
 const ended=m=>/ended|closed|finished/.test(stat(m)),livem=m=>/live|progress|half|period|quarter|overtime|set\d?|break/.test(stat(m))&&!/not_started|scheduled/.test(stat(m));
 function sc(ev){if(SCM.has(ev))return SCM.get(ev);const toks=x=>norm(x).replace(/[^a-zα-ω0-9 ]/g," ").split(/\s+/).filter(w=>w.length>2&&!["και","the","fc","bc","αο","ασ"].includes(w));const tt=new Set(toks(ev.title));const hit=name=>{const w=toks(name);return w.length&&w.some(x=>tt.has(x)||[...tt].some(y=>y.startsWith(x.slice(0,5))||x.startsWith(y.slice(0,5))))};let best=null,bs=0;for(const m of SC){const h=hit(m.home_team?.name),a=hit(m.away_team?.name);if(!h||!a)continue;let score=2;const st=m.start_time?new Date(m.start_time):null;if(st&&ev.start){const dh=Math.abs(st-ev.start)/36e5;if(dh>4)continue;score+=Math.max(0,2-dh)}if(score>bs){bs=score;best=m}}SCM.set(ev,best);return best}
 function ensureLiveEvents(){SCM.clear()}
@@ -208,7 +208,7 @@ function card(ev,now,R){const s=state(ev,now),m=sc(ev),i=EV.indexOf(ev),on=R.has
  return `<article class="card ${s}"><span class="ch">${esc(ev.channel)}</span>${badge}<div class="title">${esc(ev.title)}</div>${score}<div class="dim">${esc(ev.comp)} • ${esc(ev.sport)}</div><div class="foot"><b>🕐 ${fmt(ev.start)}–${fmt(ev.end)}</b><span class="dim">${info}</span>${s==="up"?`<button data-a="rem" data-i="${i}">${on?"🔔 Ορίστηκε":"🔔 Ειδοποίηση"}</button>`:""}${s==="live"?"":`<button data-a="ics" data-i="${i}">📅 Ημερολόγιο</button>`}</div></article>`}
 const rems=()=>jget("sports_rem",[]);
 function render(){const now=new Date();SCM.clear();const all=filtered(now),R=new Set(rems().map(r=>rid({start:new Date(r.start),title:r.title})));
- const live=all.filter(e=>state(e,now)==="live"),scheduled=all.filter(e=>state(e,now)==="scheduled"),up=all.filter(e=>state(e,now)==="up"&&e.start<now.getTime()+6*36e5),box=(a,t)=>a.length?a.map(e=>card(e,now,R)).join(""):`<div class="empty">${t}</div>`;
+ const live=all.filter(e=>state(e,now)==="live"),scheduled=all.filter(e=>state(e,now)==="scheduled"),up=all.filter(e=>state(e,now)==="up"&&e.start<now.getTime()+6*36e5),box=(a,t)=>a.length?a.map(e=>{try{return card(e,now,R)}catch{return `<article class="card"><span class="ch">${esc(e.channel)}</span><div class="title">${esc(e.title)}</div><div class="dim">${esc(e.comp)} • ${esc(e.sport)}</div><div class="foot"><b>🕐 ${fmt(e.start)}–${fmt(e.end)}</b></div></article>`}}).join(""):`<div class="empty">${t}</div>`;
  $("liveCount").textContent=live.length;$("scheduledCount").textContent=scheduled.length;$("upCount").textContent=up.length;$("allCount").textContent=all.length;
  $("liveList").innerHTML=box(live,"Δεν βρέθηκε επιβεβαιωμένος live αγώνας.");$("scheduledList").innerHTML=box(scheduled,"Δεν υπάρχουν μεταδόσεις εντός προγράμματος αυτή τη στιγμή.");$("upList").innerHTML=box(up,"Καμία μετάδοση στις επόμενες 6 ώρες.");$("allList").innerHTML=box(all,"Δεν βρέθηκαν μεταδόσεις.");
  $("rbox").hidden=!rems().length;$("rcount").textContent=rems().length;$("dbg").textContent=location.search.includes("debug")?scErr:"";
