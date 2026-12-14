@@ -43,13 +43,29 @@ select,input[type=search]{width:100%;padding:11px;border-radius:12px;border:1px 
 @keyframes s{to{transform:rotate(360deg)}}
 .legend{font-size:11.5px;color:var(--mut);margin-top:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 3px 0 8px;vertical-align:-1px}
+.player{cursor:pointer}.player:hover{border-color:var(--acc)}
+.modalBack{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:10px;overflow-y:auto}
+.modalBack.open{display:flex}
+.modal{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px;max-width:720px;width:100%;padding:14px;margin:auto}
+.backBtn{font-size:16px;padding:10px 18px;margin-bottom:12px}
+.phead{display:flex;gap:14px;align-items:center}.pphoto{width:92px;height:92px;border-radius:50%;object-fit:cover;background:var(--chip);border:2px solid var(--acc);flex:0 0 auto}
+.pinitials{width:92px;height:92px;border-radius:50%;background:var(--chip);border:2px solid var(--acc);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;flex:0 0 auto}
+.phead h2{margin:0;font-size:24px}.phead .sub{color:var(--mut);margin-top:4px;line-height:1.5}
+.statGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+@media(min-width:640px){.statGrid{grid-template-columns:repeat(4,1fr)}}
+.statBox{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.statBox b{font-size:21px;color:var(--acc);display:block}.statBox span{font-size:11px;color:var(--mut);font-weight:700}
+.modal h3{margin:18px 0 8px;font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+.gtable{width:100%;border-collapse:collapse;font-size:12.5px}.gtable th,.gtable td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.gtable th{color:var(--mut)}.gtable td:first-child,.gtable th:first-child{text-align:left}
+.tscroll{overflow-x:auto}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <div class="logo">🏀</div>
-  <div class="ttl"><h1>HoopForm — Τελευταία 5</h1><p>Φόρμα παικτών για στοίχημα · NBA &amp; EuroLeague</p></div>
+  <div class="ttl"><h1>HoopForm — Τελευταία 5</h1><p>Πραγματικά στατιστικά φόρμας παικτών · NBA &amp; EuroLeague · πάτα παίκτη για πλήρη κάρτα</p></div>
   <button id="themeBtn" title="Θέμα">☀️</button>
 </header>
 
@@ -102,6 +118,9 @@ select,input[type=search]{width:100%;padding:11px;border-radius:12px;border:1px 
 <p class="note">⚠️ Οι μέσοι όροι είναι εκτίμηση φόρμας, όχι εγγύηση αποτελέσματος. Παίξε υπεύθυνα, μόνο όσα αντέχεις να χάσεις.</p>
 </div>
 
+<div class="modalBack" id="modalBack" role="dialog" aria-modal="true">
+ <div class="modal" id="modalBox"></div>
+</div>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -139,8 +158,8 @@ async function elForm(teamId){
       (side.players||[]).forEach(p=>{
         const s=p.stats||{};if(!(s.timePlayed>0))return;
         const code=p.player.person.code;
-        if(!players[code])players[code]={name:titleName(p.player.person.name),pos:{1:'G',2:'F',3:'C'}[p.player.position]||'',games:[]};
-        players[code].games[idx]={opp,home,pts:s.points||0,reb:s.totalRebounds||0,ast:s.assistances||0,tpm:s.fieldGoalsMade3||0};
+        if(!players[code])players[code]={name:titleName(p.player.person.name),pos:p.player.positionName||({1:'Guard',2:'Forward',3:'Center'}[p.player.position]||''),photo:(p.player.images&&(p.player.images.headshot||p.player.images.action))||'',jersey:p.player.dorsal||'',games:[]};
+        players[code].games[idx]={opp,home,min:(s.timePlayed||0)/60,pts:s.points||0,reb:s.totalRebounds||0,oreb:s.offensiveRebounds||0,dreb:s.defensiveRebounds||0,ast:s.assistances||0,tpm:s.fieldGoalsMade3||0,tpa:s.fieldGoalsAttempted3||0,fgm:s.fieldGoalsMadeTotal||0,fga:s.fieldGoalsAttemptedTotal||0,ftm:s.freeThrowsMade||0,fta:s.freeThrowsAttempted||0,stl:s.steals||0,blk:s.blocksFavour||0,to:s.turnovers||0,pf:s.foulsCommited||0,pm:s.plusMinus||0,pir:s.valuation||0};
       });
     }catch(e){}
   }));
@@ -194,9 +213,11 @@ async function nbaForm(teamId){
         (cat.athletes||[]).forEach(a=>{
           if(a.didNotPlay||!a.stats||!a.stats.length)return;
           const get=k=>{const i=ix(k);if(i<0)return 0;const v=String(a.stats[i]??'0');return parseFloat(v.split('-')[0])||0;};
+          const pair=k=>{const i=ix(k);if(i<0)return[0,0];const v=String(a.stats[i]??'0-0').split('-');return[parseFloat(v[0])||0,parseFloat(v[1])||0];};
           const id=a.athlete.id;
-          if(!players[id])players[id]={name:a.athlete.displayName,pos:(a.athlete.position||{}).abbreviation||'',games:[]};
-          players[id].games[idx]={opp,home,pts:get('PTS'),reb:get('REB'),ast:get('AST'),tpm:get('3PT')};
+          if(!players[id])players[id]={name:a.athlete.displayName,pos:(a.athlete.position||{}).displayName||(a.athlete.position||{}).abbreviation||'',photo:(a.athlete.headshot||{}).href||'',jersey:a.athlete.jersey||'',games:[]};
+          const fg=pair('FG'),tp=pair('3PT'),ft=pair('FT');
+          players[id].games[idx]={opp,home,min:get('MIN'),pts:get('PTS'),reb:get('REB'),oreb:get('OREB'),dreb:get('DREB'),ast:get('AST'),tpm:tp[0],tpa:tp[1],fgm:fg[0],fga:fg[1],ftm:ft[0],fta:ft[1],stl:get('STL'),blk:get('BLK'),to:get('TO'),pf:get('PF'),pm:get('+/-'),pir:get('PTS')+get('REB')+get('AST')+get('STL')+get('BLK')-(fg[1]-fg[0])-(ft[1]-ft[0])-get('TO')};
         });
       });
     }catch(err){}
@@ -224,6 +245,7 @@ function renderUpcoming(){
 function renderTeams(){
   $('teamSel').innerHTML=state.teams.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===state.team?' selected':'')+'>'+esc(t.name)+'</option>').join('');
 }
+let currentRows=[];
 function renderPlayers(){
   const q=$('search').value.trim().toLowerCase();
   const rows=state.players.map(p=>{
@@ -233,17 +255,50 @@ function renderPlayers(){
     return{...p,gs,avg};
   }).filter(Boolean).filter(p=>!q||p.name.toLowerCase().includes(q))
     .sort((a,b)=>b.avg-a.avg||b.gs.length-a.gs.length);
+  currentRows=rows;
   const team=state.teams.find(t=>t.id===state.team);
   $('listTitle').textContent=(team?team.name+' · ':'')+CATS[state.cat]+' · τελευταία '+state.n;
   if(!rows.length){$('list').innerHTML='<div class="state">Δεν βρέθηκαν παίκτες/δεδομένα για αυτή την ομάδα.</div>';return;}
   $('list').innerHTML=rows.map((p,i)=>
-    '<div class="player"><div class="rank">'+(i+1)+'</div><div class="pmain">'+
+    '<div class="player" data-player="'+i+'" title="Πλήρη στατιστικά"><div class="rank">'+(i+1)+'</div><div class="pmain">'+
     '<div class="pname">'+esc(p.name)+'</div>'+
     '<div class="psub">'+(p.pos?esc(p.pos)+' · ':'')+p.gs.length+' παιχνίδια στο δείγμα</div>'+
     '<div class="vals">'+p.gs.map(g=>'<span class="v '+(g.home?'home':'away')+'">'+g[state.cat]+' <small>'+(g.home?'vs ':'@ ')+esc(g.opp)+'</small></span>').join('')+'</div>'+
     '</div><div class="avg"><b>'+p.avg.toFixed(1)+'</b><span>Μ.Ο. / αγώνα</span></div></div>'
   ).join('');
+  $('list').querySelectorAll('[data-player]').forEach(el=>el.onclick=()=>openPlayer(currentRows[+el.dataset.player]));
 }
+function openPlayer(p){
+  if(!p)return;
+  const gs=p.games.slice(0,state.n),n=gs.length||1;
+  const avg=k=>gs.reduce((s,g)=>s+(g[k]||0),0)/n;
+  const tot=k=>gs.reduce((s,g)=>s+(g[k]||0),0);
+  const pct=(a,b)=>tot(b)?(100*tot(a)/tot(b)).toFixed(1)+'%':'—';
+  const team=state.teams.find(t=>t.id===state.team);
+  const initials=p.name.split(' ').map(x=>x[0]).slice(0,2).join('');
+  const boxes=[
+   ['Πόντοι',avg('pts')],['Ριμπάουντ',avg('reb')],['Ασίστ',avg('ast')],['Τρίποντα',avg('tpm')],
+   ['Κλεψίματα',avg('stl')],['Τάπες',avg('blk')],['Λάθη',avg('to')],['Λεπτά',avg('min')],
+   ['FG%',pct('fgm','fga')],['3P%',pct('tpm','tpa')],['FT%',pct('ftm','fta')],['PIR / Eff.',avg('pir')],
+   ['Επιθ. ριμπ.',avg('oreb')],['Αμυντ. ριμπ.',avg('dreb')],['Φάουλ',avg('pf')],['+/-',avg('pm')]
+  ];
+  $('modalBox').innerHTML=
+   '<button class="backBtn" id="backBtn">← Πίσω</button>'+
+   '<div class="phead">'+(p.photo?'<img class="pphoto" src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" onerror="this.outerHTML=\'<div class=&quot;pinitials&quot;>'+esc(initials)+'</div>\'">':'<div class="pinitials">'+esc(initials)+'</div>')+
+   '<div><h2>'+esc(p.name)+'</h2><div class="sub">'+esc(p.pos||'Θέση —')+(p.jersey?' · #'+esc(p.jersey):'')+'<br>'+esc(team?team.name:'')+' · '+(state.league==='nba'?'NBA':'EuroLeague')+'<br>Πραγματικά στατιστικά · δείγμα τελευταίων '+gs.length+' αγώνων · μέσοι όροι ανά αγώνα</div></div></div>'+
+   '<div class="statGrid">'+boxes.map(b=>'<div class="statBox"><b>'+(typeof b[1]==='number'?b[1].toFixed(1):b[1])+'</b><span>'+b[0]+'</span></div>').join('')+'</div>'+
+   '<h3>Ανά αγώνα (πιο πρόσφατος πρώτος)</h3><div class="tscroll"><table class="gtable"><thead><tr><th>Αντίπαλος</th><th>Λεπτά</th><th>Πόντοι</th><th>Ριμπ.</th><th>Ασίστ</th><th>3Π</th><th>Κλεψ.</th><th>Τάπες</th><th>Λάθη</th><th>FG</th><th>FT</th><th>+/-</th></tr></thead><tbody>'+
+   gs.map(g=>'<tr><td>'+(g.home?'vs ':'@ ')+esc(g.opp)+'</td><td>'+g.min.toFixed(0)+'</td><td><b>'+g.pts+'</b></td><td>'+g.reb+'</td><td>'+g.ast+'</td><td>'+g.tpm+'/'+g.tpa+'</td><td>'+g.stl+'</td><td>'+g.blk+'</td><td>'+g.to+'</td><td>'+g.fgm+'/'+g.fga+'</td><td>'+g.ftm+'/'+g.fta+'</td><td>'+(g.pm>0?'+':'')+g.pm+'</td></tr>').join('')+
+   '</tbody></table></div>'+
+   '<p class="note">Τα ποσοστά FG%, 3P%, FT% υπολογίζονται από τα σύνολα του δείγματος. '+(state.league==='nba'?'Το Eff. είναι υπολογισμός απόδοσης από τα στατιστικά αγώνα.':'Το PIR είναι η επίσημη αξιολόγηση EuroLeague.')+'</p>'+
+   '<button class="backBtn" id="backBtn2">← Πίσω</button>';
+  $('modalBack').classList.add('open');document.body.style.overflow='hidden';
+  $('modalBack').scrollTop=0;
+  $('backBtn').onclick=closePlayer;$('backBtn2').onclick=closePlayer;
+}
+function closePlayer(){$('modalBack').classList.remove('open');document.body.style.overflow='';}
+$('modalBack').addEventListener('click',e=>{if(e.target.id==='modalBack')closePlayer();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePlayer();});
 async function loadForm(force){
   const key=state.league+':'+state.team;
   $('list').innerHTML='<div class="state"><span class="spin"></span>Φόρτωση φόρμας…</div>';
@@ -267,8 +322,8 @@ async function loadLeague(force){
     if(state.league==='nba')await nbaLoad();else await elLoad();
     renderTeams();renderUpcoming();
     $('sourceNote').textContent=state.league==='nba'
-      ?'Πηγή NBA: δημόσια δεδομένα ESPN, αυτόματη ενημέρωση σε κάθε άνοιγμα. Ώρες Ελλάδας.'
-      :'Πηγή EuroLeague: επίσημο EuroLeague API (api-live.euroleague.net), σεζόν '+EL_SEASON.slice(1)+'–'+String(+EL_SEASON.slice(1)+1).slice(2)+', αυτόματη ενημέρωση σε κάθε άνοιγμα. Ώρες Ελλάδας.';
+      ?'Πραγματικά στατιστικά αγώνων. Πηγή NBA: δημόσια δεδομένα ESPN, αυτόματη ενημέρωση σε κάθε άνοιγμα. Ώρες Ελλάδας.'
+      :'Πραγματικά στατιστικά αγώνων. Πηγή EuroLeague: επίσημο EuroLeague API (api-live.euroleague.net), σεζόν '+EL_SEASON.slice(1)+'–'+String(+EL_SEASON.slice(1)+1).slice(2)+', αυτόματη ενημέρωση σε κάθε άνοιγμα. Ώρες Ελλάδας.';
     await loadForm(force);
   }catch(e){
     $('upcoming').innerHTML='<div class="state">Η πηγή αγώνων δεν απάντησε τώρα.</div>';
