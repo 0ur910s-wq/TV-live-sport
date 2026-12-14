@@ -150,22 +150,24 @@ async function elForm(teamId){
 /* ---------- NBA (ESPN) ---------- */
 const ESPN='https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
 function ymd(d){return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');}
+/* ESPN /teams has no CORS header (browser blocks it) -> embed the 30 stable teams.
+   Scoreboard date ranges return 400 -> query one day at a time (CORS *). */
+const NBA_TEAMS=[['1','Atlanta Hawks','ATL'],['2','Boston Celtics','BOS'],['17','Brooklyn Nets','BKN'],['30','Charlotte Hornets','CHA'],['4','Chicago Bulls','CHI'],['5','Cleveland Cavaliers','CLE'],['6','Dallas Mavericks','DAL'],['7','Denver Nuggets','DEN'],['8','Detroit Pistons','DET'],['9','Golden State Warriors','GS'],['10','Houston Rockets','HOU'],['11','Indiana Pacers','IND'],['12','LA Clippers','LAC'],['13','Los Angeles Lakers','LAL'],['29','Memphis Grizzlies','MEM'],['14','Miami Heat','MIA'],['15','Milwaukee Bucks','MIL'],['16','Minnesota Timberwolves','MIN'],['3','New Orleans Pelicans','NO'],['18','New York Knicks','NY'],['25','Oklahoma City Thunder','OKC'],['19','Orlando Magic','ORL'],['20','Philadelphia 76ers','PHI'],['21','Phoenix Suns','PHX'],['22','Portland Trail Blazers','POR'],['23','Sacramento Kings','SAC'],['24','San Antonio Spurs','SA'],['28','Toronto Raptors','TOR'],['26','Utah Jazz','UTAH'],['27','Washington Wizards','WSH']];
 async function nbaLoad(){
-  const [tj,sj]=await Promise.all([
-    jget(ESPN+'/teams?limit=100'),
-    jget(ESPN+'/scoreboard?dates='+ymd(new Date())+'-'+ymd(new Date(Date.now()+7*86400e3))+'&limit=100').catch(()=>({events:[]}))
-  ]);
-  const raw=(((tj.sports||[])[0]||{}).leagues||[])[0]?.teams||[];
-  state.teams=raw.map(x=>({id:String(x.team.id),name:x.team.displayName,abbr:x.team.abbreviation})).sort((a,b)=>a.name.localeCompare(b.name));
+  state.teams=NBA_TEAMS.map(t=>({id:t[0],name:t[1],abbr:t[2]}));
+  const days=[0,1,2,3].map(i=>ymd(new Date(Date.now()+i*86400e3)));
+  const boards=await Promise.all(days.map(d=>jget(ESPN+'/scoreboard?dates='+d+'&limit=50').catch(()=>({events:[]}))));
+  const seen={},allEvents=[];
+  boards.forEach(b=>(b.events||[]).forEach(e=>{if(!seen[e.id]){seen[e.id]=1;allEvents.push(e);}}));
   const tmap={};state.teams.forEach(t=>tmap[t.id]=t);
   const now=Date.now();
-  state.upcoming=(sj.events||[]).filter(e=>new Date(e.date).getTime()>now-4*3600e3).sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,14).map(e=>{
+  state.upcoming=allEvents.filter(e=>new Date(e.date).getTime()>now-4*3600e3).sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,14).map(e=>{
     const cs=e.competitions[0].competitors;
     const h=cs.find(c=>c.homeAway==='home'),a=cs.find(c=>c.homeAway==='away');
     const mk=c=>tmap[String(c.team.id)]||{id:String(c.team.id),name:c.team.displayName,abbr:c.team.abbreviation};
     return{when:new Date(e.date),round:null,home:mk(h),away:mk(a)};
   });
-  $('upTitle').textContent='Προσεχείς αγώνες · επόμενες 7 μέρες';
+  $('upTitle').textContent='Προσεχείς αγώνες · επόμενες μέρες';
   if(!state.teams.find(t=>t.id===state.team)){
     const first=state.upcoming[0];
     state.team=first?first.home.id:((state.teams.find(t=>t.abbr==='LAL')||state.teams[0]||{}).id);
