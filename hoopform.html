@@ -135,7 +135,37 @@ let state={league:localStorage.getItem('hoop_league')||'euroleague',cat:'pts',n:
 function themeInit(){const t=localStorage.getItem('hoop_theme')||'dark';document.body.classList.toggle('light',t==='light');$('themeBtn').textContent=t==='light'?'🌙':'☀️';}
 $('themeBtn').onclick=()=>{const light=!document.body.classList.contains('light');localStorage.setItem('hoop_theme',light?'light':'dark');themeInit();};
 themeInit();
-async function jget(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status);return r.json();}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* Resilient fetch: timeout + retries + ESPN alternate host.
+   A single failed/slow request on a phone WebView used to empty the NBA tab. */
+async function jget(url){
+  const urls=[url];
+  if(url.includes('site.api.espn.com'))urls.push(url.replace('site.api.espn.com','site.web.api.espn.com'));
+  let last=null;
+  for(const u of urls){
+    for(let attempt=0;attempt<3;attempt++){
+      let timer=null;
+      try{
+        const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+        if(ctl)timer=setTimeout(()=>ctl.abort(),20000);
+        const r=await fetch(u,ctl?{signal:ctl.signal,cache:'no-store'}:{cache:'no-store'});
+        if(timer)clearTimeout(timer);
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        return await r.json();
+      }catch(e){if(timer)clearTimeout(timer);last=e;await sleep(500*(attempt+1));}
+    }
+  }
+  throw last||new Error('fetch failed');
+}
+/* Run async work in small batches: 15 parallel 500KB summaries can be
+   throttled / run a low-end phone WebView out of memory. */
+async function mapBatch(items,size,fn){
+  const out=new Array(items.length);
+  for(let i=0;i<items.length;i+=size){
+    await Promise.all(items.slice(i,i+size).map(async(item,j)=>{out[i+j]=await fn(item,i+j);}));
+  }
+  return out;
+}
 function fmtDay(iso){const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('el-GR',{day:'numeric',month:'numeric',timeZone:'Europe/Athens'});}
 function fmtWhen(d){return d.toLocaleDateString('el-GR',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Athens'})+' · '+d.toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Europe/Athens'});}
 function titleName(raw){let p=String(raw).split(',').map(x=>x.trim());let n=p.length>1?p[1]+' '+p[0]:raw;return n.toLowerCase().replace(/(^|[\s-])\S/g,c=>c.toUpperCase());}
@@ -198,14 +228,33 @@ async function nbaLoad(){
     state.team=first?first.home.id:((state.teams.find(t=>t.abbr==='LAL')||state.teams[0]||{}).id);
   }
 }
-async function nbaForm(teamId){
-  const sj=await jget(ESPN+'/teams/'+teamId+'/schedule');
-  const played=(sj.events||[]).filter(e=>{
+function nbaPlayed(events){
+  return (events||[]).filter(e=>{
     const st=e.competitions&&e.competitions[0]&&e.competitions[0].status;
     return st&&st.type&&(st.type.completed||st.type.state==='post');
   }).sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,15);
+}
+async function nbaForm(teamId){
+  let played=[];
+  try{
+    const sj=await jget(ESPN+'/teams/'+teamId+'/schedule');
+    played=nbaPlayed(sj.events);
+  }catch(e){played=[];}
+  if(!played.length){
+    /* Fallback: rebuild the team's recent games from daily scoreboards
+       if the schedule endpoint does not answer on this device/network. */
+    const days=Array.from({length:24},(_,i)=>ymd(new Date(Date.now()-i*86400e3)));
+    const boards=await mapBatch(days,4,d=>jget(ESPN+'/scoreboard?dates='+d+'&limit=50').catch(()=>({events:[]})));
+    const seen={},evs=[];
+    boards.forEach(b=>(b.events||[]).forEach(e=>{
+      const cs=e.competitions&&e.competitions[0]&&e.competitions[0].competitors||[];
+      if(!seen[e.id]&&cs.some(c=>String(c.team.id)===String(teamId))){seen[e.id]=1;evs.push(e);}
+    }));
+    played=nbaPlayed(evs);
+  }
+  if(!played.length)throw new Error('no NBA games');
   const players={};
-  await Promise.all(played.map(async(e,idx)=>{
+  await mapBatch(played,3,async(e,idx)=>{
     try{
       const cs=e.competitions[0].competitors;
       const me=cs.find(c=>String(c.team.id)===String(teamId)),oppC=cs.find(c=>String(c.team.id)!==String(teamId));
@@ -227,8 +276,10 @@ async function nbaForm(teamId){
         });
       });
     }catch(err){}
-  }));
-  return Object.values(players).map(p=>({...p,games:p.games.filter(Boolean).sort((a,b)=>new Date(b.date)-new Date(a.date))}));
+  });
+  const out=Object.values(players).map(p=>({...p,games:p.games.filter(Boolean).sort((a,b)=>new Date(b.date)-new Date(a.date))})).filter(p=>p.games.length);
+  if(!out.length)throw new Error('no NBA player stats');
+  return out;
 }
 
 /* ---------- UI ---------- */
@@ -315,11 +366,12 @@ async function loadForm(force){
   const key=state.league+':'+state.team;
   $('list').innerHTML='<div class="state"><span class="spin"></span>Φόρτωση φόρμας…</div>';
   try{
-    if(force||!state.cache[key]){
-      state.cache[key]=state.league==='nba'?await nbaForm(state.team):await elForm(state.team);
+    if(force||!state.cache[key]||!state.cache[key].length){
+      const data=state.league==='nba'?await nbaForm(state.team):await elForm(state.team);
+      if(!data||!data.length)throw new Error('empty');
+      state.cache[key]=data;
     }
     state.players=state.cache[key];
-    if(!state.players.length)throw new Error('empty');
     renderPlayers();
   }catch(e){
     $('list').innerHTML='<div class="state">Η πηγή δεν απάντησε τώρα. <button onclick="loadForm(true)">Ξαναδοκίμασε</button></div>';
