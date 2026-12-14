@@ -77,6 +77,11 @@ select,input[type=search]{width:100%;padding:11px;border-radius:12px;border:1px 
 <section class="sec">
   <h2 id="upTitle">Προσεχείς αγώνες</h2>
   <div class="upcoming" id="upcoming"><div class="state"><span class="spin"></span>Φόρτωση αγώνων…</div></div>
+  <div class="row" id="venueRow" style="margin-top:10px">
+    <button data-venue="all">Όλα</button>
+    <button data-venue="home">🏠 Εντός έδρας</button>
+    <button data-venue="away">✈️ Εκτός έδρας</button>
+  </div>
   <div class="legend">Πάτα μια ομάδα στον αγώνα για να δεις τη φόρμα της.</div>
 </section>
 
@@ -126,7 +131,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS={pts:'Πόντοι',reb:'Ριμπάουντ',ast:'Ασίστ',tpm:'Εύστοχα τρίποντα'};
 const TEAM_GR={'PAN':'Παναθηναϊκός','OLY':'Ολυμπιακός','RED':'Ερυθρός Αστέρας','PAR':'Παρτιζάν','MAD':'Ρεάλ Μαδρίτης','BAR':'Μπαρτσελόνα','ULK':'Φενέρμπαχτσε','IST':'Αναντολού Εφές','BES':'Μπεσίκτας','MIL':'Αρμάνι Μιλάνο','VIR':'Βίρτους Μπολόνια','MUN':'Μπάγερν Μονάχου','ASV':'Βιλερμπάν','PRS':'Παρί','MON':'Μονακό','PAM':'Βαλένθια','BAS':'Μπασκόνια','ZAL':'Ζαλγκίρις','TEL':'Μακάμπι Τελ Αβίβ','HTA':'Χάποελ Τελ Αβίβ','DUB':'Ντουμπάι'};
-let state={league:localStorage.getItem('hoop_league')||'euroleague',cat:'pts',n:5,team:null,teams:[],upcoming:[],players:[],cache:{}};
+let state={league:localStorage.getItem('hoop_league')||'euroleague',cat:'pts',n:5,venue:'all',team:null,teams:[],upcoming:[],players:[],cache:{}};
 function themeInit(){const t=localStorage.getItem('hoop_theme')||'dark';document.body.classList.toggle('light',t==='light');$('themeBtn').textContent=t==='light'?'🌙':'☀️';}
 $('themeBtn').onclick=()=>{const light=!document.body.classList.contains('light');localStorage.setItem('hoop_theme',light?'light':'dark');themeInit();};
 themeInit();
@@ -231,8 +236,10 @@ function syncButtons(){
   document.querySelectorAll('#leagueRow button').forEach(b=>b.classList.toggle('on',b.dataset.league===state.league));
   document.querySelectorAll('#catRow button').forEach(b=>b.classList.toggle('on',b.dataset.cat===state.cat));
   document.querySelectorAll('#sampleRow button[data-n]').forEach(b=>b.classList.toggle('on',+b.dataset.n===state.n));
-  $('mainTitle').textContent='HoopForm — Τελευταία '+state.n;
-  document.title='HoopForm — Τελευταία '+state.n+' | NBA & EuroLeague';
+  document.querySelectorAll('#venueRow button').forEach(b=>b.classList.toggle('on',b.dataset.venue===state.venue));
+  const venueLabel=state.venue==='home'?' · Εντός':state.venue==='away'?' · Εκτός':'';
+  $('mainTitle').textContent='HoopForm — Τελευταία '+state.n+venueLabel;
+  document.title='HoopForm — Τελευταία '+state.n+venueLabel+' | NBA & EuroLeague';
 }
 function renderUpcoming(){
   const el=$('upcoming');
@@ -249,10 +256,12 @@ function renderTeams(){
   $('teamSel').innerHTML=state.teams.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===state.team?' selected':'')+'>'+esc(t.name)+'</option>').join('');
 }
 let currentRows=[];
+function venueGames(games){const gs=games.slice(0,state.n);return (state.venue==='all'?gs:gs.filter(g=>state.venue==='home'?g.home:!g.home)).slice().reverse();}
+function venueText(){return state.venue==='home'?'εντός έδρας':state.venue==='away'?'εκτός έδρας':'όλα';}
 function renderPlayers(){
   const q=$('search').value.trim().toLowerCase();
   const rows=state.players.map(p=>{
-    const gs=p.games.slice(0,state.n).slice().reverse(); /* δείγμα: τελευταία N, εμφάνιση παλαιότερος→πιο πρόσφατος */
+    const gs=venueGames(p.games);
     if(!gs.length)return null;
     const avg=gs.reduce((s,g)=>s+g[state.cat],0)/gs.length;
     return{...p,gs,avg};
@@ -260,12 +269,12 @@ function renderPlayers(){
     .sort((a,b)=>b.avg-a.avg||b.gs.length-a.gs.length);
   currentRows=rows;
   const team=state.teams.find(t=>t.id===state.team);
-  $('listTitle').textContent=(team?team.name+' · ':'')+CATS[state.cat]+' · τελευταία '+state.n;
-  if(!rows.length){$('list').innerHTML='<div class="state">Δεν βρέθηκαν παίκτες/δεδομένα για αυτή την ομάδα.</div>';return;}
+  $('listTitle').textContent=(team?team.name+' · ':'')+CATS[state.cat]+' · τελευταία '+state.n+' · '+venueText();
+  if(!rows.length){$('list').innerHTML='<div class="state">Δεν βρέθηκαν αγώνες '+venueText()+' στο δείγμα τελευταίων '+state.n+' για αυτή την ομάδα.</div>';return;}
   $('list').innerHTML=rows.map((p,i)=>
     '<div class="player" data-player="'+i+'" title="Πλήρη στατιστικά"><div class="rank">'+(i+1)+'</div><div class="pmain">'+
     '<div class="pname">'+esc(p.name)+'</div>'+
-    '<div class="psub">'+(p.pos?esc(p.pos)+' · ':'')+p.gs.length+' παιχνίδια στο δείγμα</div>'+
+    '<div class="psub">'+(p.pos?esc(p.pos)+' · ':'')+p.gs.length+' παιχνίδια '+venueText()+' στο δείγμα</div>'+
     '<div class="vals">'+p.gs.map(g=>'<span class="v '+(g.home?'home':'away')+'" title="'+esc(fmtDay(g.date))+'">'+g[state.cat]+' <small>'+(g.home?'vs ':'@ ')+esc(g.opp)+' · '+esc(fmtDay(g.date))+'</small></span>').join('')+'</div>'+
     '</div><div class="avg"><b>'+p.avg.toFixed(1)+'</b><span>Μ.Ο. / αγώνα</span></div></div>'
   ).join('');
@@ -273,7 +282,7 @@ function renderPlayers(){
 }
 function openPlayer(p){
   if(!p)return;
-  const gs=p.games.slice(0,state.n).slice().reverse(),n=gs.length||1; /* παλαιότερος→πιο πρόσφατος */
+  const gs=venueGames(p.games),n=gs.length||1;
   const avg=k=>gs.reduce((s,g)=>s+(g[k]||0),0)/n;
   const tot=k=>gs.reduce((s,g)=>s+(g[k]||0),0);
   const pct=(a,b)=>tot(b)?(100*tot(a)/tot(b)).toFixed(1)+'%':'—';
@@ -288,7 +297,7 @@ function openPlayer(p){
   $('modalBox').innerHTML=
    '<button class="backBtn" id="backBtn">← Πίσω</button>'+
    '<div class="phead">'+(p.photo?'<img class="pphoto" src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" onerror="this.outerHTML=\'<div class=&quot;pinitials&quot;>'+esc(initials)+'</div>\'">':'<div class="pinitials">'+esc(initials)+'</div>')+
-   '<div><h2>'+esc(p.name)+'</h2><div class="sub">'+esc(p.pos||'Θέση —')+(p.jersey?' · #'+esc(p.jersey):'')+'<br>'+esc(team?team.name:'')+' · '+(state.league==='nba'?'NBA':'EuroLeague')+'<br>Πραγματικά στατιστικά · δείγμα τελευταίων '+gs.length+' αγώνων · μέσοι όροι ανά αγώνα</div></div></div>'+
+   '<div><h2>'+esc(p.name)+'</h2><div class="sub">'+esc(p.pos||'Θέση —')+(p.jersey?' · #'+esc(p.jersey):'')+'<br>'+esc(team?team.name:'')+' · '+(state.league==='nba'?'NBA':'EuroLeague')+'<br>Πραγματικά στατιστικά · '+venueText()+' · '+gs.length+' αγώνες από τα τελευταία '+state.n+' · μέσοι όροι ανά αγώνα</div></div></div>'+
    '<div class="statGrid">'+boxes.map(b=>'<div class="statBox"><b>'+(typeof b[1]==='number'?b[1].toFixed(1):b[1])+'</b><span>'+b[0]+'</span></div>').join('')+'</div>'+
    '<h3>Ανά αγώνα — σειρά: παλαιότερος πρώτος → πιο πρόσφατος τελευταίος</h3><div class="tscroll"><table class="gtable"><thead><tr><th>Ημερομηνία</th><th>Αντίπαλος</th><th>Λεπτά</th><th>Πόντοι</th><th>Ριμπ.</th><th>Ασίστ</th><th>3Π</th><th>Κλεψ.</th><th>Τάπες</th><th>Λάθη</th><th>FG</th><th>FT</th><th>+/-</th></tr></thead><tbody>'+
    gs.map(g=>'<tr><td>'+esc(fmtDay(g.date))+'</td><td>'+(g.home?'vs ':'@ ')+esc(g.opp)+'</td><td>'+g.min.toFixed(0)+'</td><td><b>'+g.pts+'</b></td><td>'+g.reb+'</td><td>'+g.ast+'</td><td>'+g.tpm+'/'+g.tpa+'</td><td>'+g.stl+'</td><td>'+g.blk+'</td><td>'+g.to+'</td><td>'+g.fgm+'/'+g.fga+'</td><td>'+g.ftm+'/'+g.fta+'</td><td>'+(g.pm>0?'+':'')+g.pm+'</td></tr>').join('')+
@@ -339,6 +348,7 @@ document.querySelectorAll('#leagueRow button').forEach(b=>b.onclick=()=>{
 });
 document.querySelectorAll('#catRow button').forEach(b=>b.onclick=()=>{state.cat=b.dataset.cat;syncButtons();renderPlayers();});
 document.querySelectorAll('#sampleRow button[data-n]').forEach(b=>b.onclick=()=>{state.n=+b.dataset.n;syncButtons();renderPlayers();});
+document.querySelectorAll('#venueRow button').forEach(b=>b.onclick=()=>{state.venue=b.dataset.venue;syncButtons();renderPlayers();});
 $('teamSel').onchange=e=>selectTeam(e.target.value);
 $('search').addEventListener('input',renderPlayers);
 $('refreshBtn').onclick=()=>{elGames=null;loadLeague(true);};
