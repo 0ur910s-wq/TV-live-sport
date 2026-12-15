@@ -65,7 +65,7 @@ select,input[type=search]{width:100%;padding:11px;border-radius:12px;border:1px 
 <div class="wrap">
 <header>
   <div class="logo">🏀</div>
-  <div class="ttl"><h1 id="mainTitle">HoopForm — Τελευταία 5</h1><p>Πραγματικά στατιστικά φόρμας παικτών · NBA &amp; EuroLeague · πάτα παίκτη για πλήρη κάρτα · ενημέρωση 15/12</p></div>
+  <div class="ttl"><h1 id="mainTitle">HoopForm — Τελευταία 5</h1><p>Πραγματικά στατιστικά φόρμας παικτών · NBA &amp; EuroLeague · πάτα παίκτη για πλήρη κάρτα · ενημέρωση 15/12 · proxy</p></div>
   <button id="themeBtn" title="Θέμα">☀️</button>
 </header>
 
@@ -138,12 +138,12 @@ themeInit();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* Resilient fetch: timeout + retries + ESPN alternate host.
    A single failed/slow request on a phone WebView used to empty the NBA tab. */
-async function jget(url,cacheMode){
+async function jget(url,cacheMode,maxAttempts){
   const urls=[url];
   if(url.includes('site.api.espn.com'))urls.push(url.replace('site.api.espn.com','site.web.api.espn.com'));
   let last=null;
   for(const u of urls){
-    for(let attempt=0;attempt<3;attempt++){
+    for(let attempt=0;attempt<(maxAttempts||3);attempt++){
       let timer=null;
       try{
         const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
@@ -181,6 +181,15 @@ function titleName(raw){let p=String(raw).split(',').map(x=>x.trim());let n=p.le
 /* ---------- EuroLeague ---------- */
 const EL_SEASON=(()=>{const n=new Date();return 'E'+(n.getMonth()>=6?n.getFullYear():n.getFullYear()-1);})();
 let elGames=null;
+/* The official API answers from desktop/server, but the user's phone WebView
+   gets no answer direct (network/Cloudflare path). Route EuroLeague through
+   his existing Cloudflare proxy first — it allows this GitHub Pages origin —
+   and keep the direct API as fallback. */
+async function elGet(url,cacheMode){
+  const proxied='https://radio-proxy.0ur910s.workers.dev/?url='+encodeURIComponent(url);
+  try{return await jget(proxied,cacheMode,2);}
+  catch(e){return await jget(url,cacheMode,2);}
+}
 async function elLoad(force){
   /* The games list is ~760KB and the API allows 2h HTTP caching, but the old
      code fetched it with cache:'no-store' on every open, then fired 15 stats
@@ -190,7 +199,7 @@ async function elLoad(force){
   if(force)elGames=null;
   if(!elGames){
     const url='https://api-live.euroleague.net/v2/competitions/E/seasons/'+EL_SEASON+'/games'+(force?'?_='+Date.now():'');
-    const j=await jget(url,force?'no-store':'default');
+    const j=await elGet(url,force?'no-store':'default');
     elGames=j.data||[];
   }
   const tmap={};
@@ -209,7 +218,7 @@ async function elForm(teamId){
      stats never change, so let the browser HTTP cache serve repeats. */
   await mapBatch(played,3,async(g,idx)=>{
     try{
-      const j=await jget('https://api-live.euroleague.net/v2/competitions/E/seasons/'+EL_SEASON+'/games/'+g.gameCode+'/stats','default');
+      const j=await elGet('https://api-live.euroleague.net/v2/competitions/E/seasons/'+EL_SEASON+'/games/'+g.gameCode+'/stats','default');
       const home=g.local.club.code===teamId, side=home?j.local:j.road, opp=home?g.road.club.code:g.local.club.code;
       (side.players||[]).forEach(p=>{
         const s=p.stats||{};if(!(s.timePlayed>0))return;
