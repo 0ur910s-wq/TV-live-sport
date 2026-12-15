@@ -65,7 +65,7 @@ select,input[type=search]{width:100%;padding:11px;border-radius:12px;border:1px 
 <div class="wrap">
 <header>
   <div class="logo">🏀</div>
-  <div class="ttl"><h1 id="mainTitle">HoopForm — Τελευταία 5</h1><p>Πραγματικά στατιστικά φόρμας παικτών · NBA &amp; EuroLeague · πάτα παίκτη για πλήρη κάρτα</p></div>
+  <div class="ttl"><h1 id="mainTitle">HoopForm — Τελευταία 5</h1><p>Πραγματικά στατιστικά φόρμας παικτών · NBA &amp; EuroLeague · πάτα παίκτη για πλήρη κάρτα · ενημέρωση 15/12</p></div>
   <button id="themeBtn" title="Θέμα">☀️</button>
 </header>
 
@@ -138,7 +138,7 @@ themeInit();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* Resilient fetch: timeout + retries + ESPN alternate host.
    A single failed/slow request on a phone WebView used to empty the NBA tab. */
-async function jget(url){
+async function jget(url,cacheMode){
   const urls=[url];
   if(url.includes('site.api.espn.com'))urls.push(url.replace('site.api.espn.com','site.web.api.espn.com'));
   let last=null;
@@ -148,11 +148,19 @@ async function jget(url){
       try{
         const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
         if(ctl)timer=setTimeout(()=>ctl.abort(),20000);
-        const r=await fetch(u,ctl?{signal:ctl.signal,cache:'no-store'}:{cache:'no-store'});
+        const opts={cache:cacheMode||'no-store'};
+        if(ctl)opts.signal=ctl.signal;
+        const r=await fetch(u,opts);
         if(timer)clearTimeout(timer);
         if(!r.ok)throw new Error('HTTP '+r.status);
         return await r.json();
-      }catch(e){if(timer)clearTimeout(timer);last=e;await sleep(500*(attempt+1));}
+      }catch(e){
+        if(timer)clearTimeout(timer);last=e;
+        /* EuroLeague/Cloudflare can throttle bursts (403/429): back off longer
+           instead of hammering with instant retries. */
+        const throttled=/HTTP (403|429)/.test(String(e&&e.message));
+        await sleep(throttled?2000*(attempt+1):500*(attempt+1));
+      }
     }
   }
   throw last||new Error('fetch failed');
@@ -173,8 +181,18 @@ function titleName(raw){let p=String(raw).split(',').map(x=>x.trim());let n=p.le
 /* ---------- EuroLeague ---------- */
 const EL_SEASON=(()=>{const n=new Date();return 'E'+(n.getMonth()>=6?n.getFullYear():n.getFullYear()-1);})();
 let elGames=null;
-async function elLoad(){
-  if(!elGames){const j=await jget('https://api-live.euroleague.net/v2/competitions/E/seasons/'+EL_SEASON+'/games');elGames=j.data||[];}
+async function elLoad(force){
+  /* The games list is ~760KB and the API allows 2h HTTP caching, but the old
+     code fetched it with cache:'no-store' on every open, then fired 15 stats
+     requests in parallel — enough to time out / get throttled on a phone
+     WebView, leaving the EuroLeague tab empty. Use the HTTP cache normally;
+     only the 🔄 button bypasses it. */
+  if(force)elGames=null;
+  if(!elGames){
+    const url='https://api-live.euroleague.net/v2/competitions/E/seasons/'+EL_SEASON+'/games'+(force?'?_='+Date.now():'');
+    const j=await jget(url,force?'no-store':'default');
+    elGames=j.data||[];
+  }
   const tmap={};
   elGames.forEach(g=>{[g.local,g.road].forEach(s=>{if(s&&s.club)tmap[s.club.code]={id:s.club.code,name:TEAM_GR[s.club.code]||s.club.abbreviatedName||s.club.name,abbr:s.club.code};});});
   state.teams=Object.values(tmap).sort((a,b)=>a.name.localeCompare(b.name,'el'));
@@ -187,9 +205,11 @@ async function elLoad(){
 async function elForm(teamId){
   const played=elGames.filter(g=>g.played&&(g.local.club.code===teamId||g.road.club.code===teamId)).sort((a,b)=>new Date(b.utcDate)-new Date(a.utcDate)).slice(0,15);
   const players={};
-  await Promise.all(played.map(async(g,idx)=>{
+  /* Batched 3-at-a-time like the NBA side (was 15 parallel), and played-game
+     stats never change, so let the browser HTTP cache serve repeats. */
+  await mapBatch(played,3,async(g,idx)=>{
     try{
-      const j=await jget('https://api-live.euroleague.net/v2/competitions/E/seasons/'+EL_SEASON+'/games/'+g.gameCode+'/stats');
+      const j=await jget('https://api-live.euroleague.net/v2/competitions/E/seasons/'+EL_SEASON+'/games/'+g.gameCode+'/stats','default');
       const home=g.local.club.code===teamId, side=home?j.local:j.road, opp=home?g.road.club.code:g.local.club.code;
       (side.players||[]).forEach(p=>{
         const s=p.stats||{};if(!(s.timePlayed>0))return;
@@ -198,8 +218,10 @@ async function elForm(teamId){
         players[code].games[idx]={date:g.utcDate,opp,home,min:(s.timePlayed||0)/60,pts:s.points||0,reb:s.totalRebounds||0,oreb:s.offensiveRebounds||0,dreb:s.defensiveRebounds||0,ast:s.assistances||0,tpm:s.fieldGoalsMade3||0,tpa:s.fieldGoalsAttempted3||0,fgm:s.fieldGoalsMadeTotal||0,fga:s.fieldGoalsAttemptedTotal||0,ftm:s.freeThrowsMade||0,fta:s.freeThrowsAttempted||0,stl:s.steals||0,blk:s.blocksFavour||0,to:s.turnovers||0,pf:s.foulsCommited||0,pm:s.plusMinus||0,pir:s.valuation||0};
       });
     }catch(e){}
-  }));
-  return Object.values(players).map(p=>({...p,games:p.games.filter(Boolean).sort((a,b)=>new Date(b.date)-new Date(a.date))}));
+  });
+  const out=Object.values(players).map(p=>({...p,games:p.games.filter(Boolean).sort((a,b)=>new Date(b.date)-new Date(a.date))})).filter(p=>p.games.length);
+  if(!out.length)throw new Error('no EuroLeague player stats');
+  return out;
 }
 
 /* ---------- NBA (ESPN) ---------- */
@@ -364,17 +386,27 @@ $('modalBack').addEventListener('click',e=>{if(e.target.id==='modalBack')closePl
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePlayer();});
 async function loadForm(force){
   const key=state.league+':'+state.team;
+  const storeKey='hoop_form_'+key;
   $('list').innerHTML='<div class="state"><span class="spin"></span>Φόρτωση φόρμας…</div>';
   try{
     if(force||!state.cache[key]||!state.cache[key].length){
       const data=state.league==='nba'?await nbaForm(state.team):await elForm(state.team);
       if(!data||!data.length)throw new Error('empty');
       state.cache[key]=data;
+      try{localStorage.setItem(storeKey,JSON.stringify({t:Date.now(),data}));}catch(e){}
     }
     state.players=state.cache[key];
     renderPlayers();
   }catch(e){
-    $('list').innerHTML='<div class="state">Η πηγή δεν απάντησε τώρα. <button onclick="loadForm(true)">Ξαναδοκίμασε</button></div>';
+    /* Last good copy beats an empty tab when the source throttles the phone. */
+    let saved=null;
+    try{saved=JSON.parse(localStorage.getItem(storeKey)||'null');}catch(err){}
+    if(saved&&saved.data&&saved.data.length){
+      state.cache[key]=saved.data;state.players=saved.data;renderPlayers();
+      $('sourceNote').textContent+=' ⚠️ Η πηγή δεν απάντησε τώρα — δείχνονται τα τελευταία αποθηκευμένα δεδομένα ('+new Date(saved.t).toLocaleString('el-GR',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Europe/Athens'})+'). Πάτα 🔄 Ανανέωση για νέα προσπάθεια.';
+    }else{
+      $('list').innerHTML='<div class="state">Η πηγή δεν απάντησε τώρα. <button onclick="loadForm(true)">Ξαναδοκίμασε</button></div>';
+    }
   }
 }
 function selectTeam(id){state.team=id;renderTeams();renderUpcoming();loadForm(false);}
@@ -383,7 +415,7 @@ async function loadLeague(force){
   $('upcoming').innerHTML='<div class="state"><span class="spin"></span>Φόρτωση αγώνων…</div>';
   $('list').innerHTML='<div class="state"><span class="spin"></span>Φόρτωση…</div>';
   try{
-    if(state.league==='nba')await nbaLoad();else await elLoad();
+    if(state.league==='nba')await nbaLoad();else await elLoad(force);
     renderTeams();renderUpcoming();
     $('sourceNote').textContent=state.league==='nba'
       ?'Πραγματικά στατιστικά αγώνων. Πηγή NBA: δημόσια δεδομένα ESPN, αυτόματη ενημέρωση σε κάθε άνοιγμα. Ώρες Ελλάδας.'
